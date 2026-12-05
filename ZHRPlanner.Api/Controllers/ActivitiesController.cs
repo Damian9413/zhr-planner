@@ -138,36 +138,6 @@ public class ActivitiesController : ControllerBase
         return NoContent();
     }
 
-    [HttpPut("{id:int}/feedback")]
-    [Authorize(Roles = AppRoles.KomendaHufca)]
-    public async Task<ActionResult<ActivityResponse>> UpdateFeedback(
-        int workPlanId,
-        int id,
-        UpdateActivityFeedbackRequest request)
-    {
-        var denied = await _access.Reading(User, workPlanId);
-        if (denied is not null)
-            return denied;
-
-        var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
-        if (workPlan is null)
-            return NotFound();
-
-        // feedback only while the plan is submitted
-        if (workPlan.Status != WorkPlanStatus.Submitted)
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "feedback can be written only while the plan is submitted");
-
-        var activity = await _context.Activities
-            .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
-        if (activity is null)
-            return NotFound();
-
-        activity.ReviewerFeedback = request.Feedback;
-        await _context.SaveChangesAsync();
-
-        return Ok(activity.ToResponse());
-    }
-
     // date must fall inside the trip
     private ActionResult? OutsideTrip(WorkPlan workPlan, DateOnly date)
     {

@@ -19,7 +19,6 @@ public static class ActivityMappings
             activity.NeededItems,
             activity.HelperCount,
             activity.ResponsiblePerson,
-            activity.ReviewerFeedback,
             activity.SafetyNotes,
             activity.WorkPlanId
         );

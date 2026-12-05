@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Patrol> Patrols { get; set; } = null!;
     public DbSet<Hufiec> Hufce { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
+    public DbSet<ReviewNote> ReviewNotes { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -91,10 +92,6 @@ public class AppDbContext : DbContext
             .HasMaxLength(2000);
 
         modelBuilder.Entity<WorkPlan>()
-            .Property(wp => wp.ReviewComment)
-            .HasMaxLength(1000);
-
-        modelBuilder.Entity<WorkPlan>()
             .Property(wp => wp.TripType)
             .HasConversion<string>();
 
@@ -137,10 +134,6 @@ public class AppDbContext : DbContext
             .HasMaxLength(100);
 
         modelBuilder.Entity<Activity>()
-            .Property(a => a.ReviewerFeedback)
-            .HasMaxLength(1000);
-
-        modelBuilder.Entity<Activity>()
             .Property(a => a.SafetyNotes)
             .HasMaxLength(1000);
 
@@ -163,5 +156,36 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Patrol>()
             .HasIndex(p => new { p.WorkPlanId, p.Name })
             .IsUnique();
+
+        modelBuilder.Entity<ReviewNote>()
+            .Property(n => n.ActivityName)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<ReviewNote>()
+            .Property(n => n.Text)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<ReviewNote>()
+            .Property(n => n.AddressedNote)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<ReviewNote>()
+            .HasOne(n => n.WorkPlan)
+            .WithMany()
+            .HasForeignKey(n => n.WorkPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // deleting an activity keeps the note and clears the link
+        modelBuilder.Entity<ReviewNote>()
+            .HasOne(n => n.Activity)
+            .WithMany()
+            .HasForeignKey(n => n.ActivityId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<ReviewNote>()
+            .HasOne(n => n.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(n => n.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -18,8 +18,7 @@ public static class WorkPlanMappings
             workPlan.Location,
             workPlan.DailySchedule,
             workPlan.Characteristics,
-            workPlan.TroopId,
-            workPlan.ReviewComment
+            workPlan.TroopId
         );
     }
 }

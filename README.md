@@ -82,7 +82,9 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | POST | `/api/workplans/{id}/approve` | approve |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | goals |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities |
-| PUT | `/api/workplans/{id}/activities/{activityId}/feedback` | hufiec command remark |
+| POST | `/api/workplans/{id}/activities/{activityId}/notes` | add a remark while the plan is submitted |
+| GET | `/api/workplans/{id}/reviews` | review rounds, newest first |
+| PATCH | `/api/workplans/{id}/notes/{noteId}/addressed` | leader marks a remark done |
 | GET, POST | `/api/workplans/{id}/activities/{activityId}/goals` | list links, or add one (`goalId` in the body) |
 | GET, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | one link and its weight |
 | GET | `/api/workplans/{id}/goal-coverage` | coverage percent |
@@ -93,7 +95,7 @@ Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.
 
 ## Tests
 
-Unit tests do not use a database. They check allowed status changes, the coverage percent, schedule rules, and who can see or edit a plan.
+Unit tests do not use a database. They check allowed status changes, the coverage percent, schedule rules, who can see or edit a plan, and who can add or address a review note.
 
 ```bash
 dotnet test

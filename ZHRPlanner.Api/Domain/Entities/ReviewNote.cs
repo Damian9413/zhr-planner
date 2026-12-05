@@ -1,0 +1,19 @@
+namespace ZHRPlanner.Api.Domain.Entities;
+
+public class ReviewNote
+{
+    public int Id { get; set; }
+    public int WorkPlanId { get; set; }
+    public WorkPlan WorkPlan { get; set; } = null!;
+    public int? ActivityId { get; set; }
+    public Activity? Activity { get; set; }
+    public string? ActivityName { get; set; }
+    public string? Text { get; set; }
+    public int? RoundNumber { get; set; }
+    public int CreatedByUserId { get; set; }
+    public User CreatedByUser { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+    public bool IsAddressed { get; set; }
+    public string? AddressedNote { get; set; }
+    public DateTime? AddressedAt { get; set; }
+}

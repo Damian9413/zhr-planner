@@ -428,12 +428,12 @@ Content-Type: application/json
 }
 
 ### uwaga zanim plan jest wysłany → 409
-PUT {{host}}/api/workplans/1/activities/2/feedback
+POST {{host}}/api/workplans/1/activities/2/notes
 Authorization: Bearer {{loginKomenda.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "feedback": "Za wcześnie"
+  "text": "Za wcześnie"
 }
 
 ### usuń zajęcia 1 → 204
@@ -448,22 +448,22 @@ Authorization: Bearer {{login.response.body.$.token}}
 POST {{host}}/api/workplans/1/submit
 Authorization: Bearer {{login.response.body.$.token}}
 
-### uwaga komendy na zajęciach 2 → 200
-PUT {{host}}/api/workplans/1/activities/2/feedback
+### uwaga komendy na zajęciach 2 → 201
+POST {{host}}/api/workplans/1/activities/2/notes
 Authorization: Bearer {{loginKomenda.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "feedback": "Dopisz, kto pilnuje ogniska"
+  "text": "Dopisz, kto pilnuje ogniska"
 }
 
 ### drużynowy nie zapisuje uwagi → 403
-PUT {{host}}/api/workplans/1/activities/2/feedback
+POST {{host}}/api/workplans/1/activities/2/notes
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "feedback": "To nie moja rola"
+  "text": "To nie moja rola"
 }
 
 ### cel do wysłanego planu → 409
@@ -487,6 +487,19 @@ Content-Type: application/json
 
 {
   "reviewComment": "Popraw program drugiego dnia"
+}
+
+### historia uwag planu 1 → 200
+GET {{host}}/api/workplans/1/reviews
+Authorization: Bearer {{login.response.body.$.token}}
+
+### oznacz uwagę 1 jako poprawioną → 200
+PATCH {{host}}/api/workplans/1/notes/1/addressed
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "addressedNote": "Dodałem osobę przy ognisku"
 }
 
 ### zatwierdź z poprawek bez ponownego wysłania → 409

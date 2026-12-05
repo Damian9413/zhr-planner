@@ -11,7 +11,6 @@ public record ActivityResponse(
     string? NeededItems,
     int HelperCount,
     string ResponsiblePerson,
-    string? ReviewerFeedback,
     string? SafetyNotes,
     int WorkPlanId
 );
