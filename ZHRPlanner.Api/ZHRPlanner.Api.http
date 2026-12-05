@@ -9,6 +9,8 @@ Content-Type: application/json
   "password": "dev-druzynowy"
 }
 
+###
+
 # @name loginKomenda
 POST {{host}}/api/auth/login
 Content-Type: application/json
@@ -387,8 +389,16 @@ Content-Type: application/json
   "tripType": "WinterCamp",
   "startDate": "2027-01-20",
   "endDate": "2027-01-27",
-  "location": "Bieszczady",
-  "troopId": 1
+  "location": "Bieszczady"
+}
+
+### zmiana wagi powiązania na 4 → 200
+PUT {{host}}/api/workplans/1/activities/1/goals/1
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "weight": 4
 }
 
 ### usuń powiązanie cel 1 zajęcia 1 → 204

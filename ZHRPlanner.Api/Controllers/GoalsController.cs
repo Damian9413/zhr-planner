@@ -52,7 +52,7 @@ public class GoalsController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<GoalResponse>> Create(int workPlanId, CreateGoalRequest request)
+    public async Task<ActionResult<GoalResponse>> Create(int workPlanId, GoalRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
@@ -73,7 +73,7 @@ public class GoalsController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<GoalResponse>> Update(int workPlanId, int id, UpdateGoalRequest request)
+    public async Task<ActionResult<GoalResponse>> Update(int workPlanId, int id, GoalRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;

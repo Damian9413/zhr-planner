@@ -52,7 +52,7 @@ public class ActivitiesController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, CreateActivityRequest request)
+    public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, ActivityRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
@@ -61,13 +61,8 @@ public class ActivitiesController : ControllerBase
         if (workPlan is null) return NotFound();
 
         var date = request.Date!.Value;
-
-        // date must fall inside the trip
-        if (date < workPlan.StartDate || date > workPlan.EndDate)
-        {
-            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
-            return ValidationProblem();
-        }
+        var outside = OutsideTrip(workPlan, date);
+        if (outside is not null) return outside;
 
         var activity = new Activity
         {
@@ -92,7 +87,7 @@ public class ActivitiesController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<ActivityResponse>> Update(int workPlanId, int id, UpdateActivityRequest request)
+    public async Task<ActionResult<ActivityResponse>> Update(int workPlanId, int id, ActivityRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
@@ -105,13 +100,8 @@ public class ActivitiesController : ControllerBase
         if (activity is null) return NotFound();
 
         var date = request.Date!.Value;
-
-        // date must fall inside the trip
-        if (date < workPlan.StartDate || date > workPlan.EndDate)
-        {
-            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
-            return ValidationProblem();
-        }
+        var outside = OutsideTrip(workPlan, date);
+        if (outside is not null) return outside;
 
         activity.Name = request.Name;
         activity.Description = request.Description;
@@ -144,5 +134,15 @@ public class ActivitiesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    // date must fall inside the trip
+    private ActionResult? OutsideTrip(WorkPlan workPlan, DateOnly date)
+    {
+        if (date >= workPlan.StartDate && date <= workPlan.EndDate)
+            return null;
+
+        ModelState.AddModelError("Date", "Date must be inside the work plan dates.");
+        return ValidationProblem();
     }
 }

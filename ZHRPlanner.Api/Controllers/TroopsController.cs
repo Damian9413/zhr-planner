@@ -48,7 +48,7 @@ public class TroopsController : ControllerBase
     {
         var user = CurrentUser.From(User);
         if (user.Role == UserRole.KomendaHufca && request.HufiecId != user.HufiecId)
-            return new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return ApiProblems.Of(StatusCodes.Status403Forbidden, "you can create troops only in your own hufiec");
 
         var hufiecExists = await _context.Hufce.AnyAsync(h => h.Id == request.HufiecId);
         if (!hufiecExists)

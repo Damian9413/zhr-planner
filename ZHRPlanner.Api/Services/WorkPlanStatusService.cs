@@ -21,7 +21,7 @@ public class WorkPlanStatusService
 
         // reject a status jump
         if (!WorkPlanStatusFlow.CanChange(plan.Status, target))
-            return new WorkPlanStatusChangeResult(WorkPlanStatusChangeStatus.NotAllowed, null);
+            return new WorkPlanStatusChangeResult(WorkPlanStatusChangeStatus.NotAllowed, plan);
 
         plan.Status = target;
         await _context.SaveChangesAsync();

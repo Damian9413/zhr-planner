@@ -62,7 +62,7 @@ public class PatrolsController : ControllerBase
 
         // same patrol name cannot repeat on one plan
         if (await NameTakenAsync(workPlanId, request.Name))
-            return Conflict();
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "a patrol with this name already exists on the plan");
 
         var patrol = new Patrol
         {
@@ -94,7 +94,7 @@ public class PatrolsController : ControllerBase
             return NotFound();
 
         if (await NameTakenAsync(workPlanId, request.Name, id))
-            return Conflict();
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "a patrol with this name already exists on the plan");
 
         patrol.Name = request.Name;
         patrol.MemberCount = request.MemberCount!.Value;

@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
-using ZHRPlanner.Api.Dtos;
+using ZHRPlanner.Api.Domain.Rules;
 
 namespace ZHRPlanner.Api.Dtos.Activities;
 
-public record CreateActivityRequest(
+public record ActivityRequest(
     [Required, MaxLength(200)] string Name,
     [MaxLength(1000)] string? Description,
     [Required] DateOnly? Date,
@@ -19,6 +19,6 @@ public record CreateActivityRequest(
     // activity must end after it starts
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        return ScheduleRules.EndAfterStart(StartTime, EndTime);
+        return ScheduleRules.EndAfterStart(StartTime, EndTime, nameof(StartTime), nameof(EndTime));
     }
 }
