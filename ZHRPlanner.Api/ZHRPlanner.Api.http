@@ -202,3 +202,9 @@ Content-Type: application/json
   "goalId": 1,
   "weight": 2
 }
+
+### pokrycie celów planu 1 → 200
+GET {{host}}/api/workplans/1/goal-coverage
+
+### pokrycie nieistniejącego planu → 404
+GET {{host}}/api/workplans/999/goal-coverage
