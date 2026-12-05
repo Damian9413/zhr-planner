@@ -94,3 +94,65 @@ GET {{host}}/api/workplans/1/goals
 
 ### cel 1 z planu 1
 GET {{host}}/api/workplans/1/goals/1
+
+### poprawne zajęcia w terminie planu 1 → 201
+POST {{host}}/api/workplans/1/activities
+Content-Type: application/json
+
+{
+  "name": "Rozpalanie ogniska",
+  "description": "Jedna zapałka na zastęp",
+  "date": "2027-01-21",
+  "startTime": "10:00",
+  "endTime": "12:00",
+  "location": "Polana",
+  "neededItems": "zapałki, drewno",
+  "helperCount": 2,
+  "responsiblePerson": "Jan Kowalski",
+  "safetyNotes": "wiadro z wodą obok ogniska"
+}
+
+### koniec przed początkiem → 400
+POST {{host}}/api/workplans/1/activities
+Content-Type: application/json
+
+{
+  "name": "Test godzin",
+  "date": "2027-01-21",
+  "startTime": "12:00",
+  "endTime": "10:00",
+  "helperCount": 0,
+  "responsiblePerson": "Jan Kowalski"
+}
+
+### data poza wyjazdem → 400
+POST {{host}}/api/workplans/1/activities
+Content-Type: application/json
+
+{
+  "name": "Test daty",
+  "date": "2027-02-01",
+  "startTime": "10:00",
+  "endTime": "12:00",
+  "helperCount": 0,
+  "responsiblePerson": "Jan Kowalski"
+}
+
+### zajęcia do nieistniejącego planu → 404
+POST {{host}}/api/workplans/999/activities
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "date": "2027-01-21",
+  "startTime": "10:00",
+  "endTime": "12:00",
+  "helperCount": 0,
+  "responsiblePerson": "Jan Kowalski"
+}
+
+### zajęcia planu 1
+GET {{host}}/api/workplans/1/activities
+
+### zajęcia 1 z planu 1
+GET {{host}}/api/workplans/1/activities/1

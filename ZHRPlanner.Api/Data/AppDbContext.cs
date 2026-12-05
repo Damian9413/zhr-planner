@@ -63,5 +63,34 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Goal>()
             .Property(g => g.Description)
             .HasMaxLength(1000);
+
+        // Activity
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.Name)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.Description)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.Location)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.NeededItems)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.ResponsiblePerson)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.ReviewerFeedback)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.SafetyNotes)
+            .HasMaxLength(1000);
     }
 }
