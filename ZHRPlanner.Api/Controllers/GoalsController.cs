@@ -27,7 +27,7 @@ public class GoalsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<GoalResponse>>> GetAll(int workPlanId)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var goals = await _context.Goals
@@ -40,7 +40,7 @@ public class GoalsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<GoalResponse>> GetById(int workPlanId, int id)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var goal = await _context.Goals
@@ -54,7 +54,7 @@ public class GoalsController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<GoalResponse>> Create(int workPlanId, CreateGoalRequest request)
     {
-        var denied = await Edit(workPlanId);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
 
         var goal = new Goal
@@ -71,15 +71,40 @@ public class GoalsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { workPlanId, id = goal.Id }, goal.ToResponse());
     }
 
-    private async Task<ActionResult?> See(int workPlanId)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<ActionResult<GoalResponse>> Update(int workPlanId, int id, UpdateGoalRequest request)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenReading(permission);
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null) return denied;
+
+        var goal = await _context.Goals
+            .FirstOrDefaultAsync(g => g.Id == id && g.WorkPlanId == workPlanId);
+        if (goal is null) return NotFound();
+
+        goal.Name = request.Name;
+        goal.Category = request.Category!.Value;
+        goal.Description = request.Description;
+        await _context.SaveChangesAsync();
+
+        return Ok(goal.ToResponse());
     }
 
-    private async Task<ActionResult?> Edit(int workPlanId)
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<IActionResult> Delete(int workPlanId, int id)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenWriting(permission);
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null) return denied;
+
+        var goal = await _context.Goals
+            .FirstOrDefaultAsync(g => g.Id == id && g.WorkPlanId == workPlanId);
+        if (goal is null) return NotFound();
+
+        // links go with the goal
+        _context.Goals.Remove(goal);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 }

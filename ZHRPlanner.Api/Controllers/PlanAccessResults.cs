@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using ZHRPlanner.Api.Services;
 
@@ -36,5 +37,17 @@ public static class PlanAccessResults
         }
 
         return null;
+    }
+
+    public static async Task<ActionResult?> Reading(this PlanAccess access, ClaimsPrincipal principal, int workPlanId)
+    {
+        var permission = await access.ForPlanAsync(CurrentUser.From(principal), workPlanId);
+        return WhenReading(permission);
+    }
+
+    public static async Task<ActionResult?> Writing(this PlanAccess access, ClaimsPrincipal principal, int workPlanId)
+    {
+        var permission = await access.ForPlanAsync(CurrentUser.From(principal), workPlanId);
+        return WhenWriting(permission);
     }
 }

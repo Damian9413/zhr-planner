@@ -356,7 +356,7 @@ namespace ZHRPlanner.Api.Migrations
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.Hufiec", "Hufiec")
                         .WithMany("Troops")
                         .HasForeignKey("HufiecId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Hufiec");
@@ -382,7 +382,7 @@ namespace ZHRPlanner.Api.Migrations
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.Troop", "Troop")
                         .WithMany("WorkPlans")
                         .HasForeignKey("TroopId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Troop");

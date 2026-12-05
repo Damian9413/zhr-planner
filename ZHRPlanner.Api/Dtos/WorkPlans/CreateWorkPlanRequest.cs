@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ZHRPlanner.Api.Domain.Enums;
+using ZHRPlanner.Api.Dtos;
 
 namespace ZHRPlanner.Api.Dtos.WorkPlans;
 
@@ -16,12 +17,6 @@ public record CreateWorkPlanRequest(
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (StartDate >= EndDate)
-        {
-            yield return new ValidationResult(
-                "StartDate must be earlier than EndDate.",
-                new[] { nameof(StartDate), nameof(EndDate) }
-            );
-        }
+        return ScheduleRules.EndAfterStart(StartDate, EndDate);
     }
 }
