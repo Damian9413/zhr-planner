@@ -208,3 +208,81 @@ GET {{host}}/api/workplans/1/goal-coverage
 
 ### pokrycie nieistniejącego planu → 404
 GET {{host}}/api/workplans/999/goal-coverage
+
+### podsumowanie planu 1 przed zastępami → 200
+GET {{host}}/api/workplans/1/summary
+
+### zastęp Wilki → 201
+POST {{host}}/api/workplans/1/patrols
+Content-Type: application/json
+
+{
+  "name": "Wilki",
+  "memberCount": 8,
+  "notes": "dużo nowych, ognisko pod opieką kadry"
+}
+
+### zastęp Orły → 201
+POST {{host}}/api/workplans/1/patrols
+Content-Type: application/json
+
+{
+  "name": "Orły",
+  "memberCount": 7
+}
+
+### zastęp Sowy → 201
+POST {{host}}/api/workplans/1/patrols
+Content-Type: application/json
+
+{
+  "name": "Sowy",
+  "memberCount": 6,
+  "notes": null
+}
+
+### ta sama nazwa na tym planie → 409
+POST {{host}}/api/workplans/1/patrols
+Content-Type: application/json
+
+{
+  "name": "Wilki",
+  "memberCount": 4
+}
+
+### zero osób → 400
+POST {{host}}/api/workplans/1/patrols
+Content-Type: application/json
+
+{
+  "name": "Lisy",
+  "memberCount": 0
+}
+
+### zastęp do nieistniejącego planu → 404
+POST {{host}}/api/workplans/999/patrols
+Content-Type: application/json
+
+{
+  "name": "Lisy",
+  "memberCount": 5
+}
+
+### lista zastępów planu 1
+GET {{host}}/api/workplans/1/patrols
+
+### zmiana uwag zastępu 1 → 200
+PUT {{host}}/api/workplans/1/patrols/1
+Content-Type: application/json
+
+{
+  "name": "Wilki",
+  "memberCount": 8,
+  "notes": "po zmianie: dwóch na warcie"
+}
+
+### usuń zastęp 1 → 204
+DELETE {{host}}/api/workplans/1/patrols/1
+
+### podsumowanie planu 1 po zastępach → 200
+GET {{host}}/api/workplans/1/summary

@@ -17,7 +17,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<ActivityGoalLinkService>();
-builder.Services.AddScoped<GoalCoverageService>(); 
+builder.Services.AddScoped<GoalCoverageService>();
+builder.Services.AddScoped<WorkPlanSummaryService>(); 
 
 var app = builder.Build();
 

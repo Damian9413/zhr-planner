@@ -131,6 +131,40 @@ namespace ZHRPlanner.Api.Migrations
                     b.ToTable("Goals");
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Patrol", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MemberCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("WorkPlanId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkPlanId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Patrols", t =>
+                        {
+                            t.HasCheckConstraint("CK_Patrols_MemberCount", "\"MemberCount\" >= 1 AND \"MemberCount\" <= 100");
+                        });
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
                 {
                     b.Property<int>("Id")
@@ -243,6 +277,17 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("WorkPlan");
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Patrol", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.WorkPlan", "WorkPlan")
+                        .WithMany("Patrols")
+                        .HasForeignKey("WorkPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WorkPlan");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.WorkPlan", b =>
                 {
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.Troop", "Troop")
@@ -274,6 +319,8 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("Activities");
 
                     b.Navigation("Goals");
+
+                    b.Navigation("Patrols");
                 });
 #pragma warning restore 612, 618
         }

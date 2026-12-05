@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Goal> Goals { get; set; } = null!;
     public DbSet<WorkPlan> WorkPlans { get; set; } = null!;
     public DbSet<Troop> Troops { get; set; } = null!;
+    public DbSet<Patrol> Patrols { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -96,5 +97,25 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Activity>()
             .Property(a => a.SafetyNotes)
             .HasMaxLength(1000);
+
+        // Patrol
+        modelBuilder.Entity<Patrol>()
+            .Property(p => p.Name)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Patrol>()
+            .Property(p => p.Notes)
+            .HasMaxLength(1000);
+
+        // member count stays between 1 and 100
+        modelBuilder.Entity<Patrol>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_Patrols_MemberCount",
+                "\"MemberCount\" >= 1 AND \"MemberCount\" <= 100"));
+
+        // same patrol name cannot repeat on one plan
+        modelBuilder.Entity<Patrol>()
+            .HasIndex(p => new { p.WorkPlanId, p.Name })
+            .IsUnique();
     }
 }
