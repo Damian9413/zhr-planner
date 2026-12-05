@@ -14,4 +14,13 @@ public static class ActivityGoalMappings
             link.Weight
         );
     }
+
+    public static ActivityGoalListResponse ToListResponse(this ActivityGoal link)
+    {
+        return new ActivityGoalListResponse(
+            link.GoalId,
+            link.Goal.Name,
+            link.Weight
+        );
+    }
 }

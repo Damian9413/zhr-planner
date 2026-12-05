@@ -11,7 +11,7 @@ using ZHRPlanner.Api.Services;
 namespace ZHRPlanner.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = AppRoles.Druzynowy)]
+[Authorize]
 [Route("api/workplans/{workPlanId:int}/activities/{activityId:int}/goals")]
 public class ActivityGoalsController : ControllerBase
 {
@@ -26,6 +26,29 @@ public class ActivityGoalsController : ControllerBase
         _access = access;
     }
 
+    [HttpGet]
+    public async Task<ActionResult<List<ActivityGoalListResponse>>> GetAll(int workPlanId, int activityId)
+    {
+        var denied = await _access.Reading(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var activityExists = await _context.Activities
+            .AnyAsync(item => item.Id == activityId && item.WorkPlanId == workPlanId);
+        if (!activityExists)
+            return NotFound();
+
+        // links sorted by goal name
+        var links = await _context.ActivityGoals
+            .Include(item => item.Goal)
+            .Where(item => item.ActivityId == activityId && item.Activity.WorkPlanId == workPlanId)
+            .OrderBy(item => item.Goal.Name)
+            .ToListAsync();
+
+        return Ok(links.Select(item => item.ToListResponse()).ToList());
+    }
+
+    [Authorize(Roles = AppRoles.Druzynowy)]
     [HttpPost]
     public async Task<ActionResult<ActivityGoalResponse>> Create(
         int workPlanId,
@@ -75,6 +98,7 @@ public class ActivityGoalsController : ControllerBase
         return Ok(link.ToResponse());
     }
 
+    [Authorize(Roles = AppRoles.Druzynowy)]
     [HttpPut("{goalId:int}")]
     public async Task<ActionResult<ActivityGoalResponse>> Update(
         int workPlanId,
@@ -96,6 +120,7 @@ public class ActivityGoalsController : ControllerBase
         return Ok(link.ToResponse());
     }
 
+    [Authorize(Roles = AppRoles.Druzynowy)]
     [HttpDelete("{goalId:int}")]
     public async Task<IActionResult> Delete(int workPlanId, int activityId, int goalId)
     {
