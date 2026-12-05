@@ -480,3 +480,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+ZHRPlanner.Api/Docs/PRD.md
+
+# local Cursor setup and thesis docs, not for GitHub
+.cursor/
+.cursorignore
+docs/
+docs/plan-dzialania.md
+AGENTS.md
