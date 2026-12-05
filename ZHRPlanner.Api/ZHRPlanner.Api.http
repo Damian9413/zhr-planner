@@ -218,6 +218,14 @@ Content-Type: application/json
   "weight": 3
 }
 
+### powiązania zajęć 1 → 200
+GET {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
+
+### powiązania zajęć 1 jako komenda → 200
+GET {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
 ### waga poza 1–5 → 400
 POST {{host}}/api/workplans/1/activities/1/goals
 Authorization: Bearer {{login.response.body.$.token}}

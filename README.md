@@ -1,111 +1,114 @@
 # ZHR Planner
 
-API do planów pracy drużyny harcerskiej na wyjazd. Drużynowy układa plan, komenda hufca go sprawdza, komendant chorągwi widzi wszystkie plany.
+API for a scout troop work plan for a trip. The troop leader writes the plan, the hufiec command reviews it, and the regional commandant can see every plan.
 
-To backend pracy inżynierskiej. Frontendu jeszcze nie ma.
+This is the backend of an engineering thesis. There is no frontend yet.
 
-## Architektura
+## Architecture
 
-Jeden projekt ASP.NET Core (.NET 10). Warstwy to katalogi, nie osobne projekty.
+One ASP.NET Core project (.NET 10). Layers are folders, not separate projects.
 
 ```text
-HTTP  →  Controllers  →  Services (reguły)  →  AppDbContext  →  PostgreSQL
+HTTP  →  Controllers  →  Services (rules)  →  AppDbContext  →  PostgreSQL
                 ↘ Dtos + Mappings
-Domain (encje i enumy) nie zna HTTP
+Domain (entities and enums) does not know HTTP
 ```
 
-Proste tworzenie i odczyt zostają w kontrolerze. Reguły, które potrzebują decyzji, są w serwisach: kto widzi plan, pokrycie celów, zmiana statusu, logowanie.
+Simple create and read stay in the controller. Rules that need a decision live in services: who can see a plan, goal coverage, status changes, and login.
 
-Pokrycie celu liczy się przy każdym odczycie i nie jest zapisywane. Cel jest pokryty, gdy suma wag zajęć wynosi co najmniej 10. Procent to `min(suma / 10, 100%)`.
+Goal coverage is calculated on every read and is not stored. A goal is covered when the sum of activity weights is at least 10. The percent is that sum times 100, divided by 10, and it never goes above 100.
 
-## Uruchomienie lokalne
+## Run it locally
 
-Potrzebne: .NET 10 SDK i Docker.
+You need the .NET 10 SDK and Docker.
 
-Baza:
+Database:
 
 ```bash
 docker compose up -d db
 ```
 
-API na hoście, z migracjami i kontami deweloperskimi (start w `Development` sam woła `MigrateAsync` i seeder):
+API on the host. In Development the start calls `MigrateAsync` and the seeder:
 
 ```bash
 cd ZHRPlanner.Api
 dotnet run --launch-profile http
 ```
 
-API słucha na `http://localhost:5045`.
+The API listens on `http://localhost:5045`.
 
-Całość w Dockerze (API na porcie 8080, baza w sieci Compose):
+Everything in Docker (API on port 8080, database on the Compose network):
 
 ```bash
 docker compose up -d --build
 ```
 
-Kontener API w tym pliku ma `ASPNETCORE_ENVIRONMENT=Development`, więc też nakłada migracje i zakłada konta testowe. Tego ustawienia nie używaj na serwerze.
+The API container in this file uses `ASPNETCORE_ENVIRONMENT=Development`, so it also applies migrations and creates test accounts. Do not use that setting on a server.
 
-## Konta deweloperskie
+Passwords and the JWT key in `docker-compose.yml` and `appsettings.Development.json` are for local development only.
 
-Hasła są tylko do lokalnego Development. Na produkcji ich nie ma. Klucz JWT też nie może zostać tym z `appsettings.Development.json`.
+## Development accounts
 
-| Email | Hasło | Rola |
+These passwords exist only in local Development. They are not created in production. Do not use the JWT key from `appsettings.Development.json` on a server.
+
+| Email | Password | Role |
 |---|---|---|
-| `druzynowy@example.com` | `dev-druzynowy` | drużynowy drużyny przykładowej |
-| `komenda@example.com` | `dev-komenda` | komenda hufca przykładowego |
-| `komendant@example.com` | `dev-komendant` | komendant chorągwi, widzi wszystkie plany |
+| `druzynowy@example.com` | `dev-druzynowy` | leader of the sample troop |
+| `komenda@example.com` | `dev-komenda` | hufiec command of the sample hufiec |
+| `komendant@example.com` | `dev-komendant` | regional commandant, sees every plan |
 
-Logowanie: `POST /api/auth/login` z `email` i `password`. Dalsze żądania: nagłówek `Authorization: Bearer <token>`.
+Login: `POST /api/auth/login` with `email` and `password`. Later requests use the header `Authorization: Bearer <token>`.
 
-## Role
+## Roles
 
-- **Druzynowy** tworzy i edytuje plany swojej drużyny, dopóki plan jest szkicem albo wrócił z poprawek. Wysyła plan (`submit`).
-- **KomendaHufca** widzi plany drużyn swojego hufca. Może odesłać plan do poprawek, zatwierdzić go i wpisać uwagę przy zajęciu, gdy plan jest wysłany.
-- **KomendantChoragwi** widzi wszystkie plany. Nie zatwierdza ich.
+- **Druzynowy** creates and edits plans of their own troop while the plan is a draft or came back for changes. They send the plan (`submit`).
+- **KomendaHufca** sees plans of troops in their hufiec. They can send a plan back for changes, approve it, and write a remark on an activity while the plan is submitted.
+- **KomendantChoragwi** sees every plan. They do not approve plans.
 
-Cudzy plan zwraca 404. Plan widoczny, ale nie do edycji, zwraca 403.
+A plan you cannot see returns 404. A plan you can read but not change returns 403. A submitted or approved plan is locked, so an edit returns 409.
 
-## Endpointy
+## Endpoints
 
-Zasoby w liczbie mnogiej. Dziecko jest pod planem: `/api/workplans/{id}/goals`.
+Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 
-| Metoda | Adres | Po co |
+| Method | Path | What it does |
 |---|---|---|
 | POST | `/api/auth/login` | token |
-| GET, POST | `/api/hufce` | hufce (tworzy komendant) |
-| GET, POST | `/api/troops` | drużyny |
-| GET, POST, PUT, DELETE | `/api/workplans` i `/api/workplans/{id}` | plany |
-| POST | `/api/workplans/{id}/submit` | wyślij |
-| POST | `/api/workplans/{id}/request-changes` | odeślij do poprawek |
-| POST | `/api/workplans/{id}/approve` | zatwierdź |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | cele |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | zajęcia |
-| PUT | `/api/workplans/{id}/activities/{activityId}/feedback` | uwaga komendy |
-| POST, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | waga celu |
-| GET | `/api/workplans/{id}/goal-coverage` | procent pokrycia |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | zastępy bez imion |
-| GET | `/api/workplans/{id}/summary` | podsumowanie planu |
+| GET, POST | `/api/hufce` | hufce (the commandant creates one) |
+| GET, POST | `/api/troops` | troops |
+| GET, POST, PUT, DELETE | `/api/workplans` and `/api/workplans/{id}` | plans |
+| POST | `/api/workplans/{id}/submit` | send the plan |
+| POST | `/api/workplans/{id}/request-changes` | send it back for changes |
+| POST | `/api/workplans/{id}/approve` | approve |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | goals |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities |
+| PUT | `/api/workplans/{id}/activities/{activityId}/feedback` | hufiec command remark |
+| GET, POST | `/api/workplans/{id}/activities/{activityId}/goals` | list links, or add one (`goalId` in the body) |
+| GET, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | one link and its weight |
+| GET | `/api/workplans/{id}/goal-coverage` | coverage percent |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | patrols, no personal names |
+| GET | `/api/workplans/{id}/summary` | plan summary |
 
-Przykłady zapytań są w `ZHRPlanner.Api/ZHRPlanner.Api.http`.
+Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.
 
-## Testy
+## Tests
 
-Testy jednostkowe nie używają bazy. Sprawdzają dozwolone zmiany statusu i procent pokrycia.
+Unit tests do not use a database. They check allowed status changes, the coverage percent, schedule rules, and who can see or edit a plan.
 
 ```bash
 dotnet test
 ```
 
-## Produkcja
+## Production
 
-Nie ustawiaj `Development`. Klucz JWT, wystawca, odbiorca i connection string mają przyjść ze zmiennych środowiskowych, nie z pliku w repozytorium:
+Do not set `Development`. The JWT key, issuer, audience, and connection string must come from environment variables, not from a file in the repository:
 
 ```text
 ASPNETCORE_ENVIRONMENT=Production
 ConnectionStrings__DefaultConnection=...
 Jwt__Issuer=...
 Jwt__Audience=...
-Jwt__Key=...   # co najmniej 32 znaki
+Jwt__Key=...   # at least 32 characters
 ```
 
-Bez klucza o tej długości API nie wstanie. Konta `dev-*` powstają tylko w Development. Na produkcji trzeba założyć użytkowników osobno. W tym MVP nie ma publicznej rejestracji.
+The API does not start when the key is shorter than that. `dev-*` accounts are created only in Development. In production you create users yourself. This MVP has no public registration.
