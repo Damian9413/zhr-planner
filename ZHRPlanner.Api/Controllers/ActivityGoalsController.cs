@@ -1,19 +1,24 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ZHRPlanner.Api.Dtos.ActivityGoals;
 using ZHRPlanner.Api.Mappings;
+using ZHRPlanner.Api.Domain.Enums;
 using ZHRPlanner.Api.Services;
 
 namespace ZHRPlanner.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = AppRoles.Druzynowy)]
 [Route("api/workplans/{workPlanId:int}/activities/{activityId:int}/goals")]
 public class ActivityGoalsController : ControllerBase
 {
     private readonly ActivityGoalLinkService _links;
+    private readonly PlanAccess _access;
 
-    public ActivityGoalsController(ActivityGoalLinkService links)
+    public ActivityGoalsController(ActivityGoalLinkService links, PlanAccess access)
     {
         _links = links;
+        _access = access;
     }
 
     [HttpPost]
@@ -22,6 +27,11 @@ public class ActivityGoalsController : ControllerBase
         int activityId,
         CreateActivityGoalRequest request)
     {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        var denied = PlanAccessResults.WhenWriting(permission);
+        if (denied is not null)
+            return denied;
+
         var result = await _links.LinkAsync(
             workPlanId,
             activityId,

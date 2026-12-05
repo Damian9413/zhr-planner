@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<WorkPlan> WorkPlans { get; set; } = null!;
     public DbSet<Troop> Troops { get; set; } = null!;
     public DbSet<Patrol> Patrols { get; set; } = null!;
+    public DbSet<Hufiec> Hufce { get; set; } = null!;
+    public DbSet<User> Users { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +32,26 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Troop>()
             .Property(t => t.FullName)
             .HasMaxLength(200);
+
+        modelBuilder.Entity<Hufiec>()
+            .Property(h => h.Name)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Email)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.PasswordHash)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Role)
+            .HasConversion<string>();
 
         // WorkPlan
         modelBuilder.Entity<WorkPlan>()
