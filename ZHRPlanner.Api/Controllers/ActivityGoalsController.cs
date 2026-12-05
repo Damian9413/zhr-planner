@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Dtos.ActivityGoals;
 using ZHRPlanner.Api.Mappings;
 using ZHRPlanner.Api.Domain.Enums;
@@ -12,11 +14,13 @@ namespace ZHRPlanner.Api.Controllers;
 [Route("api/workplans/{workPlanId:int}/activities/{activityId:int}/goals")]
 public class ActivityGoalsController : ControllerBase
 {
+    private readonly AppDbContext _context;
     private readonly ActivityGoalLinkService _links;
     private readonly PlanAccess _access;
 
-    public ActivityGoalsController(ActivityGoalLinkService links, PlanAccess access)
+    public ActivityGoalsController(AppDbContext context, ActivityGoalLinkService links, PlanAccess access)
     {
+        _context = context;
         _links = links;
         _access = access;
     }
@@ -27,8 +31,7 @@ public class ActivityGoalsController : ControllerBase
         int activityId,
         CreateActivityGoalRequest request)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        var denied = PlanAccessResults.WhenWriting(permission);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -55,5 +58,26 @@ public class ActivityGoalsController : ControllerBase
             nameof(Create),
             new { workPlanId, activityId },
             result.Link!.ToResponse());
+    }
+
+    [HttpDelete("{goalId:int}")]
+    public async Task<IActionResult> Delete(int workPlanId, int activityId, int goalId)
+    {
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var link = await _context.ActivityGoals
+            .FirstOrDefaultAsync(item =>
+                item.ActivityId == activityId &&
+                item.GoalId == goalId &&
+                item.Activity.WorkPlanId == workPlanId);
+        if (link is null)
+            return NotFound();
+
+        _context.ActivityGoals.Remove(link);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 }

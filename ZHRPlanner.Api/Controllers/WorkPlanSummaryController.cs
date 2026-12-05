@@ -22,8 +22,7 @@ public class WorkPlanSummaryController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<WorkPlanSummaryResponse>> Get(int id)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), id);
-        var denied = PlanAccessResults.WhenReading(permission);
+        var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 

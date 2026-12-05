@@ -27,7 +27,7 @@ public class PatrolsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<PatrolResponse>>> GetAll(int workPlanId)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -41,7 +41,7 @@ public class PatrolsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PatrolResponse>> GetById(int workPlanId, int id)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -56,7 +56,7 @@ public class PatrolsController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<PatrolResponse>> Create(int workPlanId, CreatePatrolRequest request)
     {
-        var denied = await Edit(workPlanId);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -85,7 +85,7 @@ public class PatrolsController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<PatrolResponse>> Update(int workPlanId, int id, UpdatePatrolRequest request)
     {
-        var denied = await Edit(workPlanId);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -108,7 +108,7 @@ public class PatrolsController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<IActionResult> Delete(int workPlanId, int id)
     {
-        var denied = await Edit(workPlanId);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null)
             return denied;
 
@@ -120,18 +120,6 @@ public class PatrolsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
-    }
-
-    private async Task<ActionResult?> See(int workPlanId)
-    {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenReading(permission);
-    }
-
-    private async Task<ActionResult?> Edit(int workPlanId)
-    {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenWriting(permission);
     }
 
     private Task<Patrol?> FindOnPlanAsync(int workPlanId, int id)

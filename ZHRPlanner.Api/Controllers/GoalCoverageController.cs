@@ -22,8 +22,7 @@ public class GoalCoverageController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<GoalCoverageResponse>>> Get(int workPlanId)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        var denied = PlanAccessResults.WhenReading(permission);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null)
             return denied;
 

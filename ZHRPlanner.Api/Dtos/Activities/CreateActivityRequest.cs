@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ZHRPlanner.Api.Dtos;
 
 namespace ZHRPlanner.Api.Dtos.Activities;
 
@@ -18,12 +19,6 @@ public record CreateActivityRequest(
     // activity must end after it starts
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (StartTime >= EndTime)
-        {
-            yield return new ValidationResult(
-                "StartTime must be earlier than EndTime.",
-                new[] { nameof(StartTime), nameof(EndTime) }
-            );
-        }
+        return ScheduleRules.EndAfterStart(StartTime, EndTime);
     }
 }

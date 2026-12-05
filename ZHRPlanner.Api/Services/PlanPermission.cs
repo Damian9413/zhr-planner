@@ -5,5 +5,6 @@ public enum PlanPermission
     Missing,
     Hidden,
     ReadOnly,
+    Locked,
     Edit
 }

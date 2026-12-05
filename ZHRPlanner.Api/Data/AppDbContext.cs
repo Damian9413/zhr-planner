@@ -33,6 +33,20 @@ public class AppDbContext : DbContext
             .Property(t => t.FullName)
             .HasMaxLength(200);
 
+        // a hufiec with troops cannot be deleted
+        modelBuilder.Entity<Troop>()
+            .HasOne(t => t.Hufiec)
+            .WithMany(h => h.Troops)
+            .HasForeignKey(t => t.HufiecId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // a troop with work plans cannot be deleted
+        modelBuilder.Entity<WorkPlan>()
+            .HasOne(wp => wp.Troop)
+            .WithMany(t => t.WorkPlans)
+            .HasForeignKey(wp => wp.TroopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<Hufiec>()
             .Property(h => h.Name)
             .HasMaxLength(200);

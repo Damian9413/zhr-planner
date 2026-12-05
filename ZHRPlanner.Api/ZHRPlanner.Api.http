@@ -353,9 +353,69 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{host}}/api/workplans/1/summary
 Authorization: Bearer {{login.response.body.$.token}}
 
+### zmiana celu 1 → 200
+PUT {{host}}/api/workplans/1/goals/1
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Cel po poprawce",
+  "category": "Scouting"
+}
+
+### zmiana zajęć 1 → 200
+PUT {{host}}/api/workplans/1/activities/1
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Rozpalanie ogniska poprawione",
+  "date": "2027-01-21",
+  "startTime": "10:00",
+  "endTime": "12:00",
+  "helperCount": 2,
+  "responsiblePerson": "Jan Kowalski"
+}
+
+### zmiana nazwy planu 1 → 200
+PUT {{host}}/api/workplans/1
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Zimowisko 2027 poprawione",
+  "tripType": "WinterCamp",
+  "startDate": "2027-01-20",
+  "endDate": "2027-01-27",
+  "location": "Bieszczady",
+  "troopId": 1
+}
+
+### usuń powiązanie cel 1 zajęcia 1 → 204
+DELETE {{host}}/api/workplans/1/activities/1/goals/1
+Authorization: Bearer {{login.response.body.$.token}}
+
+### usuń zajęcia 1 → 204
+DELETE {{host}}/api/workplans/1/activities/1
+Authorization: Bearer {{login.response.body.$.token}}
+
+### usuń cel 1 → 204
+DELETE {{host}}/api/workplans/1/goals/1
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### wyślij szkic planu 1 → 200 status Submitted
 POST {{host}}/api/workplans/1/submit
 Authorization: Bearer {{login.response.body.$.token}}
+
+### cel do wysłanego planu → 409
+POST {{host}}/api/workplans/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Cel po wysłaniu",
+  "category": "Scouting"
+}
 
 ### wyślij drugi raz → 409
 POST {{host}}/api/workplans/1/submit

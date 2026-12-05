@@ -37,7 +37,7 @@ public class WorkPlansController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<WorkPlanResponse>> GetById(int id)
     {
-        var denied = await See(id);
+        var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
@@ -79,11 +79,68 @@ public class WorkPlansController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = workPlan.Id }, workPlan.ToResponse());
     }
 
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<ActionResult<WorkPlanResponse>> Update(int id, UpdateWorkPlanRequest request)
+    {
+        var denied = await _access.Writing(User, id);
+        if (denied is not null)
+            return denied;
+
+        var user = CurrentUser.From(User);
+        if (user.TroopId != request.TroopId)
+            return new StatusCodeResult(StatusCodes.Status403Forbidden);
+
+        var workPlan = await _context.WorkPlans.FindAsync(id);
+        if (workPlan is null)
+            return NotFound();
+
+        var start = request.StartDate!.Value;
+        var end = request.EndDate!.Value;
+        var activityOutside = await _context.Activities.AnyAsync(a =>
+            a.WorkPlanId == id && (a.Date < start || a.Date > end));
+        if (activityOutside)
+        {
+            ModelState.AddModelError(nameof(request.StartDate), "Existing activities must stay inside the new dates.");
+            return ValidationProblem();
+        }
+
+        workPlan.Name = request.Name;
+        workPlan.TripType = request.TripType!.Value;
+        workPlan.StartDate = start;
+        workPlan.EndDate = end;
+        workPlan.Location = request.Location;
+        workPlan.DailySchedule = request.DailySchedule;
+        workPlan.Characteristics = request.Characteristics;
+        workPlan.TroopId = request.TroopId!.Value;
+        await _context.SaveChangesAsync();
+
+        return Ok(workPlan.ToResponse());
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var denied = await _access.Writing(User, id);
+        if (denied is not null)
+            return denied;
+
+        var workPlan = await _context.WorkPlans.FindAsync(id);
+        if (workPlan is null)
+            return NotFound();
+
+        _context.WorkPlans.Remove(workPlan);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
     [HttpPost("{id:int}/submit")]
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<WorkPlanResponse>> Submit(int id)
     {
-        var denied = await Edit(id);
+        var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
@@ -94,7 +151,7 @@ public class WorkPlansController : ControllerBase
     [Authorize(Roles = AppRoles.KomendaHufca)]
     public async Task<ActionResult<WorkPlanResponse>> RequestChanges(int id)
     {
-        var denied = await See(id);
+        var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
@@ -105,7 +162,7 @@ public class WorkPlansController : ControllerBase
     [Authorize(Roles = AppRoles.KomendaHufca)]
     public async Task<ActionResult<WorkPlanResponse>> Approve(int id)
     {
-        var denied = await See(id);
+        var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
@@ -125,15 +182,4 @@ public class WorkPlansController : ControllerBase
         return Ok(result.Plan!.ToResponse());
     }
 
-    private async Task<ActionResult?> See(int workPlanId)
-    {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenReading(permission);
-    }
-
-    private async Task<ActionResult?> Edit(int workPlanId)
-    {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenWriting(permission);
-    }
 }

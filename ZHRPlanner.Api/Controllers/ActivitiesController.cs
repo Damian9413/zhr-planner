@@ -27,7 +27,7 @@ public class ActivitiesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<ActivityResponse>>> GetAll(int workPlanId)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var activities = await _context.Activities
@@ -40,7 +40,7 @@ public class ActivitiesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ActivityResponse>> GetById(int workPlanId, int id)
     {
-        var denied = await See(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var activity = await _context.Activities
@@ -54,7 +54,7 @@ public class ActivitiesController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, CreateActivityRequest request)
     {
-        var denied = await Edit(workPlanId);
+        var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
 
         var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
@@ -90,15 +90,59 @@ public class ActivitiesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { workPlanId, id = activity.Id }, activity.ToResponse());
     }
 
-    private async Task<ActionResult?> See(int workPlanId)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<ActionResult<ActivityResponse>> Update(int workPlanId, int id, UpdateActivityRequest request)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenReading(permission);
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null) return denied;
+
+        var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
+        if (workPlan is null) return NotFound();
+
+        var activity = await _context.Activities
+            .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
+        if (activity is null) return NotFound();
+
+        var date = request.Date!.Value;
+
+        // date must fall inside the trip
+        if (date < workPlan.StartDate || date > workPlan.EndDate)
+        {
+            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
+            return ValidationProblem();
+        }
+
+        activity.Name = request.Name;
+        activity.Description = request.Description;
+        activity.Date = date;
+        activity.StartTime = request.StartTime!.Value;
+        activity.EndTime = request.EndTime!.Value;
+        activity.Location = request.Location;
+        activity.NeededItems = request.NeededItems;
+        activity.HelperCount = request.HelperCount!.Value;
+        activity.ResponsiblePerson = request.ResponsiblePerson;
+        activity.SafetyNotes = request.SafetyNotes;
+        await _context.SaveChangesAsync();
+
+        return Ok(activity.ToResponse());
     }
 
-    private async Task<ActionResult?> Edit(int workPlanId)
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<IActionResult> Delete(int workPlanId, int id)
     {
-        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
-        return PlanAccessResults.WhenWriting(permission);
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null) return denied;
+
+        var activity = await _context.Activities
+            .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
+        if (activity is null) return NotFound();
+
+        // links go with the activity
+        _context.Activities.Remove(activity);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 }
