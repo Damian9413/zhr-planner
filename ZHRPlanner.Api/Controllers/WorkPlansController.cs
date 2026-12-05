@@ -17,11 +17,13 @@ public class WorkPlansController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly PlanAccess _access;
+    private readonly WorkPlanStatusService _status;
 
-    public WorkPlansController(AppDbContext context, PlanAccess access)
+    public WorkPlansController(AppDbContext context, PlanAccess access, WorkPlanStatusService status)
     {
         _context = context;
         _access = access;
+        _status = status;
     }
 
     [HttpGet]
@@ -77,9 +79,61 @@ public class WorkPlansController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = workPlan.Id }, workPlan.ToResponse());
     }
 
+    [HttpPost("{id:int}/submit")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<ActionResult<WorkPlanResponse>> Submit(int id)
+    {
+        var denied = await Edit(id);
+        if (denied is not null)
+            return denied;
+
+        return await Change(id, WorkPlanStatus.Submitted);
+    }
+
+    [HttpPost("{id:int}/request-changes")]
+    [Authorize(Roles = AppRoles.KomendaHufca)]
+    public async Task<ActionResult<WorkPlanResponse>> RequestChanges(int id)
+    {
+        var denied = await See(id);
+        if (denied is not null)
+            return denied;
+
+        return await Change(id, WorkPlanStatus.ChangesRequest);
+    }
+
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Roles = AppRoles.KomendaHufca)]
+    public async Task<ActionResult<WorkPlanResponse>> Approve(int id)
+    {
+        var denied = await See(id);
+        if (denied is not null)
+            return denied;
+
+        return await Change(id, WorkPlanStatus.Approved);
+    }
+
+    private async Task<ActionResult<WorkPlanResponse>> Change(int id, WorkPlanStatus target)
+    {
+        var result = await _status.ChangeAsync(id, target);
+
+        if (result.Status == WorkPlanStatusChangeStatus.PlanMissing)
+            return NotFound();
+
+        if (result.Status == WorkPlanStatusChangeStatus.NotAllowed)
+            return Conflict();
+
+        return Ok(result.Plan!.ToResponse());
+    }
+
     private async Task<ActionResult?> See(int workPlanId)
     {
         var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
         return PlanAccessResults.WhenReading(permission);
+    }
+
+    private async Task<ActionResult?> Edit(int workPlanId)
+    {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        return PlanAccessResults.WhenWriting(permission);
     }
 }

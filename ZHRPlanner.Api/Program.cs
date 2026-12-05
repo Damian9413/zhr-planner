@@ -22,6 +22,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<ActivityGoalLinkService>();
 builder.Services.AddScoped<GoalCoverageService>();
 builder.Services.AddScoped<WorkPlanSummaryService>();
+builder.Services.AddScoped<WorkPlanStatusService>();
 builder.Services.AddScoped<PlanAccess>();
 builder.Services.AddScoped<AuthService>();
 

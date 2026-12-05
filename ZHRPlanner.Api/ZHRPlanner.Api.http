@@ -350,4 +350,33 @@ DELETE {{host}}/api/workplans/1/patrols/1
 Authorization: Bearer {{login.response.body.$.token}}
 
 ### podsumowanie planu 1 po zastępach → 200
-GET {{host}}/api/workplans/1/summaryAuthorization: Bearer {{login.response.body.$.token}}
+GET {{host}}/api/workplans/1/summary
+Authorization: Bearer {{login.response.body.$.token}}
+
+### wyślij szkic planu 1 → 200 status Submitted
+POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
+
+### wyślij drugi raz → 409
+POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
+
+### odeślij do poprawek → 200 status ChangesRequest
+POST {{host}}/api/workplans/1/request-changes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### zatwierdź z poprawek bez ponownego wysłania → 409
+POST {{host}}/api/workplans/1/approve
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### wyślij poprawiony plan → 200 status Submitted
+POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
+
+### zatwierdź → 200 status Approved
+POST {{host}}/api/workplans/1/approve
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### status nieistniejącego planu → 404
+POST {{host}}/api/workplans/999/submit
+Authorization: Bearer {{login.response.body.$.token}}
