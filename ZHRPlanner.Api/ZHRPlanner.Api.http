@@ -405,6 +405,29 @@ Content-Type: application/json
 DELETE {{host}}/api/workplans/1/activities/1/goals/1
 Authorization: Bearer {{login.response.body.$.token}}
 
+### zajęcia do uwag sprawdzającego → 201
+POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Zbiórka przed apelem",
+  "date": "2027-01-22",
+  "startTime": "08:00",
+  "endTime": "09:00",
+  "helperCount": 1,
+  "responsiblePerson": "Jan Kowalski"
+}
+
+### uwaga zanim plan jest wysłany → 409
+PUT {{host}}/api/workplans/1/activities/2/feedback
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "feedback": "Za wcześnie"
+}
+
 ### usuń zajęcia 1 → 204
 DELETE {{host}}/api/workplans/1/activities/1
 Authorization: Bearer {{login.response.body.$.token}}
@@ -416,6 +439,24 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### wyślij szkic planu 1 → 200 status Submitted
 POST {{host}}/api/workplans/1/submit
 Authorization: Bearer {{login.response.body.$.token}}
+
+### uwaga komendy na zajęciach 2 → 200
+PUT {{host}}/api/workplans/1/activities/2/feedback
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "feedback": "Dopisz, kto pilnuje ogniska"
+}
+
+### drużynowy nie zapisuje uwagi → 403
+PUT {{host}}/api/workplans/1/activities/2/feedback
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "feedback": "To nie moja rola"
+}
 
 ### cel do wysłanego planu → 409
 POST {{host}}/api/workplans/1/goals
@@ -434,6 +475,11 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### odeślij do poprawek → 200 status ChangesRequest
 POST {{host}}/api/workplans/1/request-changes
 Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reviewComment": "Popraw program drugiego dnia"
+}
 
 ### zatwierdź z poprawek bez ponownego wysłania → 409
 POST {{host}}/api/workplans/1/approve

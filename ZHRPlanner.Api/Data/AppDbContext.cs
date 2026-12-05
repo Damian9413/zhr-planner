@@ -85,6 +85,10 @@ public class AppDbContext : DbContext
             .HasMaxLength(2000);
 
         modelBuilder.Entity<WorkPlan>()
+            .Property(wp => wp.ReviewComment)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<WorkPlan>()
             .Property(wp => wp.TripType)
             .HasConversion<string>();
 

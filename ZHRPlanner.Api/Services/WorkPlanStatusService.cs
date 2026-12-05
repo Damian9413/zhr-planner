@@ -13,7 +13,10 @@ public class WorkPlanStatusService
         _context = context;
     }
 
-    public async Task<WorkPlanStatusChangeResult> ChangeAsync(int workPlanId, WorkPlanStatus target)
+    public async Task<WorkPlanStatusChangeResult> ChangeAsync(
+        int workPlanId,
+        WorkPlanStatus target,
+        string? reviewComment = null)
     {
         var plan = await _context.WorkPlans.FindAsync(workPlanId);
         if (plan is null)
@@ -24,6 +27,9 @@ public class WorkPlanStatusService
             return new WorkPlanStatusChangeResult(WorkPlanStatusChangeStatus.NotAllowed, plan);
 
         plan.Status = target;
+        if (reviewComment is not null)
+            plan.ReviewComment = reviewComment;
+
         await _context.SaveChangesAsync();
 
         return new WorkPlanStatusChangeResult(WorkPlanStatusChangeStatus.Changed, plan);

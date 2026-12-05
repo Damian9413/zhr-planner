@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
@@ -148,13 +149,15 @@ public class WorkPlansController : ControllerBase
 
     [HttpPost("{id:int}/request-changes")]
     [Authorize(Roles = AppRoles.KomendaHufca)]
-    public async Task<ActionResult<WorkPlanResponse>> RequestChanges(int id)
+    public async Task<ActionResult<WorkPlanResponse>> RequestChanges(
+        int id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RequestChangesRequest? request)
     {
         var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
-        return await Change(id, WorkPlanStatus.ChangesRequest);
+        return await Change(id, WorkPlanStatus.ChangesRequest, request?.ReviewComment);
     }
 
     [HttpPost("{id:int}/approve")]
@@ -168,9 +171,12 @@ public class WorkPlansController : ControllerBase
         return await Change(id, WorkPlanStatus.Approved);
     }
 
-    private async Task<ActionResult<WorkPlanResponse>> Change(int id, WorkPlanStatus target)
+    private async Task<ActionResult<WorkPlanResponse>> Change(
+        int id,
+        WorkPlanStatus target,
+        string? reviewComment = null)
     {
-        var result = await _status.ChangeAsync(id, target);
+        var result = await _status.ChangeAsync(id, target, reviewComment);
 
         if (result.Status == WorkPlanStatusChangeStatus.PlanMissing)
             return NotFound();

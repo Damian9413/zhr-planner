@@ -13,5 +13,6 @@ public record WorkPlanResponse(
     string? Location,
     string? DailySchedule,
     string? Characteristics,
-    int TroopId
+    int TroopId,
+    string? ReviewComment
 );
