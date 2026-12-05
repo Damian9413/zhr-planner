@@ -159,7 +159,7 @@ public class WorkPlansController : ControllerBase
         if (denied is not null)
             return denied;
 
-        return await Change(id, WorkPlanStatus.ChangesRequest, request?.ReviewComment);
+        return await Change(id, WorkPlanStatus.ChangesRequest, CurrentUser.From(User).Id, request?.ReviewComment);
     }
 
     [HttpPost("{id:int}/approve")]
@@ -176,9 +176,10 @@ public class WorkPlansController : ControllerBase
     private async Task<ActionResult<WorkPlanResponse>> Change(
         int id,
         WorkPlanStatus target,
+        int? userId = null,
         string? reviewComment = null)
     {
-        var result = await _status.ChangeAsync(id, target, reviewComment);
+        var result = await _status.ChangeAsync(id, target, userId, reviewComment);
 
         if (result.Status == WorkPlanStatusChangeStatus.PlanMissing)
             return NotFound();

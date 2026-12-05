@@ -12,7 +12,6 @@ public class Activity
     public string? NeededItems { get; set; }
     public int HelperCount { get; set; }
     public string ResponsiblePerson { get; set; } = string.Empty;
-    public string? ReviewerFeedback { get; set; }
     public string? SafetyNotes { get; set; }
     
     public int WorkPlanId { get; set; }

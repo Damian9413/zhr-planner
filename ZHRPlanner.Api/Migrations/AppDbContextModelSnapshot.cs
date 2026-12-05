@@ -61,10 +61,6 @@ namespace ZHRPlanner.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("ReviewerFeedback")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<string>("SafetyNotes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -186,6 +182,58 @@ namespace ZHRPlanner.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ReviewNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ActivityName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("AddressedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AddressedNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsAddressed")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("RoundNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("WorkPlanId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("WorkPlanId");
+
+                    b.ToTable("ReviewNotes");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
                 {
                     b.Property<int>("Id")
@@ -281,10 +329,6 @@ namespace ZHRPlanner.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("ReviewComment")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
@@ -354,6 +398,32 @@ namespace ZHRPlanner.Api.Migrations
                         .HasForeignKey("WorkPlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("WorkPlan");
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ReviewNote", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.WorkPlan", "WorkPlan")
+                        .WithMany()
+                        .HasForeignKey("WorkPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("WorkPlan");
                 });
