@@ -157,3 +157,48 @@ GET {{host}}/api/workplans/1/activities
 
 ### zajęcia 1 z planu 1
 GET {{host}}/api/workplans/1/activities/1
+
+### podepnij cel 1 do zajęć 1 wagą 3 → 201
+POST {{host}}/api/workplans/1/activities/1/goals
+Content-Type: application/json
+
+{
+  "goalId": 1,
+  "weight": 3
+}
+
+### waga poza 1–5 → 400
+POST {{host}}/api/workplans/1/activities/1/goals
+Content-Type: application/json
+
+{
+  "goalId": 1,
+  "weight": 0
+}
+
+### ta sama para drugi raz → 409
+POST {{host}}/api/workplans/1/activities/1/goals
+Content-Type: application/json
+
+{
+  "goalId": 1,
+  "weight": 3
+}
+
+### cel spoza tego planu → 400
+POST {{host}}/api/workplans/1/activities/1/goals
+Content-Type: application/json
+
+{
+  "goalId": 999,
+  "weight": 2
+}
+
+### zajęcia spoza tego planu → 404
+POST {{host}}/api/workplans/1/activities/999/goals
+Content-Type: application/json
+
+{
+  "goalId": 1,
+  "weight": 2
+}
