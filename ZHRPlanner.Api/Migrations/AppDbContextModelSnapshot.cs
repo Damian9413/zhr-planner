@@ -97,7 +97,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     b.HasIndex("GoalId");
 
-                    b.ToTable("ActivityGoals");
+                    b.ToTable("ActivityGoals", t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivityGoals_Weight", "\"Weight\" >= 1 AND \"Weight\" <= 5");
+                        });
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Goal", b =>

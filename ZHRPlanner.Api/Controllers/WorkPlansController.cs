@@ -30,7 +30,9 @@ public class WorkPlansController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<WorkPlanResponse>>> GetAll()
     {
-        var workPlans = await _access.VisiblePlans(CurrentUser.From(User)).ToListAsync();
+        var workPlans = await _access.VisiblePlans(CurrentUser.From(User))
+            .OrderBy(wp => wp.StartDate)
+            .ToListAsync();
 
         return Ok(workPlans.Select(wp => wp.ToResponse()).ToList());
     }

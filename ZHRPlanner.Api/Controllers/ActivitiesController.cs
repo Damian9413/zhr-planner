@@ -32,6 +32,8 @@ public class ActivitiesController : ControllerBase
 
         var activities = await _context.Activities
             .Where(a => a.WorkPlanId == workPlanId)
+            .OrderBy(a => a.Date)
+            .ThenBy(a => a.StartTime)
             .ToListAsync();
 
         return Ok(activities.Select(a => a.ToResponse()).ToList());

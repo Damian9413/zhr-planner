@@ -24,6 +24,12 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ActivityGoal>()
             .HasKey(e => new { e.ActivityId, e.GoalId });
 
+        // weight stays between 1 and 5
+        modelBuilder.Entity<ActivityGoal>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_ActivityGoals_Weight",
+                "\"Weight\" >= 1 AND \"Weight\" <= 5"));
+
         // Troop
         modelBuilder.Entity<Troop>()
             .Property(t => t.ShortName)

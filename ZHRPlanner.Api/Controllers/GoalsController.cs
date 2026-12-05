@@ -32,6 +32,7 @@ public class GoalsController : ControllerBase
 
         var goals = await _context.Goals
             .Where(g => g.WorkPlanId == workPlanId)
+            .OrderBy(g => g.Name)
             .ToListAsync();
 
         return Ok(goals.Select(g => g.ToResponse()).ToList());

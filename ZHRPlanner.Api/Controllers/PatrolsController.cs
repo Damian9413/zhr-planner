@@ -33,6 +33,7 @@ public class PatrolsController : ControllerBase
 
         var patrols = await _context.Patrols
             .Where(p => p.WorkPlanId == workPlanId)
+            .OrderBy(p => p.Name)
             .ToListAsync();
 
         return Ok(patrols.Select(p => p.ToResponse()).ToList());
