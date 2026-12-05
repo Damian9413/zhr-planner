@@ -357,6 +357,16 @@ Authorization: Bearer {{login.response.body.$.token}}
 POST {{host}}/api/workplans/1/submit
 Authorization: Bearer {{login.response.body.$.token}}
 
+### cel do wysłanego planu → 409
+POST {{host}}/api/workplans/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Cel po wysłaniu",
+  "category": "Scouting"
+}
+
 ### wyślij drugi raz → 409
 POST {{host}}/api/workplans/1/submit
 Authorization: Bearer {{login.response.body.$.token}}

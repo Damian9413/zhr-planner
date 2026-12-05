@@ -42,7 +42,7 @@ public class PlanAccess
     {
         var plan = await _context.WorkPlans
             .Where(wp => wp.Id == workPlanId)
-            .Select(wp => new { wp.TroopId, wp.Troop.HufiecId })
+            .Select(wp => new { wp.TroopId, wp.Status, wp.Troop.HufiecId })
             .FirstOrDefaultAsync();
 
         if (plan is null)
@@ -52,12 +52,18 @@ public class PlanAccess
             return PlanPermission.Hidden;
 
         if (user.Role == UserRole.Druzynowy && user.TroopId == plan.TroopId)
-            return PlanPermission.Edit;
+        {
+            // edit only in draft or changes request
+            if (plan.Status is WorkPlanStatus.Draft or WorkPlanStatus.ChangesRequest)
+                return PlanPermission.Edit;
+
+            return PlanPermission.Locked;
+        }
 
         return PlanPermission.ReadOnly;
     }
 
-        // komenda sees its hufiec and the commandant sees all
+    // komenda sees its hufiec and the commandant sees all
     private static bool CanSee(CurrentUser user, int troopId, int hufiecId)
     {
         return user.Role switch

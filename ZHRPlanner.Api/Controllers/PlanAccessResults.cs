@@ -22,6 +22,19 @@ public static class PlanAccessResults
         if (permission == PlanPermission.ReadOnly)
             return new StatusCodeResult(StatusCodes.Status403Forbidden);
 
+        if (permission == PlanPermission.Locked)
+        {
+            return new ObjectResult(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflict",
+                Detail = "plan is submitted or approved, editing is locked"
+            })
+            {
+                StatusCode = StatusCodes.Status409Conflict
+            };
+        }
+
         return null;
     }
 }

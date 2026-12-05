@@ -83,7 +83,7 @@ public class WorkPlansController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<WorkPlanResponse>> Submit(int id)
     {
-        var denied = await Edit(id);
+        var denied = await See(id);
         if (denied is not null)
             return denied;
 
