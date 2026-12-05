@@ -17,6 +17,7 @@ public static class WorkPlanMappings
             workPlan.EndDate,
             workPlan.Location,
             workPlan.DailySchedule,
+            workPlan.Characteristics,
             workPlan.TroopId
         );
     }

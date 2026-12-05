@@ -10,6 +10,7 @@ public record CreateWorkPlanRequest(
     [Required] DateOnly? EndDate,
     [MaxLength(200)] string? Location,
     [MaxLength(4000)] string? DailySchedule,
+    [MaxLength(2000)] string? Characteristics,
     [Required] int? TroopId
 ) : IValidatableObject
 {

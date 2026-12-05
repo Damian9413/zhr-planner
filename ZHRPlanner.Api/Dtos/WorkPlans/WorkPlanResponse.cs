@@ -12,5 +12,6 @@ public record WorkPlanResponse(
     DateOnly EndDate,
     string? Location,
     string? DailySchedule,
+    string? Characteristics,
     int TroopId
 );

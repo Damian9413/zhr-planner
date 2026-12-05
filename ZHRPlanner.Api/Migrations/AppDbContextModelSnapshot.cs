@@ -161,6 +161,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Characteristics")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<string>("DailySchedule")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");

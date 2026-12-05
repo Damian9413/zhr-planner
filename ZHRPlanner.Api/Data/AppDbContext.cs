@@ -44,6 +44,10 @@ public class AppDbContext : DbContext
             .HasMaxLength(4000);
 
         modelBuilder.Entity<WorkPlan>()
+            .Property(wp => wp.Characteristics)
+            .HasMaxLength(2000);
+
+        modelBuilder.Entity<WorkPlan>()
             .Property(wp => wp.TripType)
             .HasConversion<string>();
 
