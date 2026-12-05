@@ -1,4 +1,21 @@
 services:
+  api:
+    build: .
+    container_name: zhrplanner-api
+    depends_on:
+      - db
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=zhrplanner;Username=zhrplanner;Password=devpassword
+      Jwt__Issuer: ZHRPlanner
+      Jwt__Audience: ZHRPlanner
+      Jwt__Key: dev-only-zhrplanner-signing-key-32b
+      Jwt__ExpiresMinutes: 120
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
   db:
     image: postgres:17
     container_name: zhrplanner-db
