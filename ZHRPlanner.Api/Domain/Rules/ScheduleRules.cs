@@ -4,33 +4,19 @@ namespace ZHRPlanner.Api.Domain.Rules;
 
 public static class ScheduleRules
 {
-    public static IEnumerable<ValidationResult> EndAfterStart(
-        DateOnly? start,
-        DateOnly? end,
+    // end must be later than start
+    public static IEnumerable<ValidationResult> EndAfterStart<T>(
+        T? start,
+        T? end,
         string startName,
-        string endName)
+        string endName) where T : struct, IComparable<T>
     {
-        if (start >= end)
-        {
-            yield return new ValidationResult(
-                "StartDate must be earlier than EndDate.",
-                new[] { startName, endName }
-            );
-        }
-    }
+        if (start is null || end is null || start.Value.CompareTo(end.Value) < 0)
+            yield break;
 
-    public static IEnumerable<ValidationResult> EndAfterStart(
-        TimeOnly? start,
-        TimeOnly? end,
-        string startName,
-        string endName)
-    {
-        if (start >= end)
-        {
-            yield return new ValidationResult(
-                "StartTime must be earlier than EndTime.",
-                new[] { startName, endName }
-            );
-        }
+        yield return new ValidationResult(
+            $"{startName} must be earlier than {endName}.",
+            new[] { startName, endName }
+        );
     }
 }

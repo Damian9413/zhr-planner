@@ -174,7 +174,7 @@ public class ActivitiesController : ControllerBase
         if (date >= workPlan.StartDate && date <= workPlan.EndDate)
             return null;
 
-        ModelState.AddModelError("Date", "Date must be inside the work plan dates.");
+        ModelState.AddModelError(nameof(ActivityRequest.Date), "Date must be inside the work plan dates.");
         return ValidationProblem();
     }
 }
