@@ -48,30 +48,10 @@ public class PlanAccess
         if (plan is null)
             return PlanPermission.Missing;
 
-        if (!CanSee(user, plan.TroopId, plan.HufiecId))
-            return PlanPermission.Hidden;
-
-        if (user.Role == UserRole.Druzynowy && user.TroopId == plan.TroopId)
-        {
-            // edit only in draft or changes request
-            if (plan.Status is WorkPlanStatus.Draft or WorkPlanStatus.ChangesRequest)
-                return PlanPermission.Edit;
-
-            return PlanPermission.Locked;
-        }
-
-        return PlanPermission.ReadOnly;
-    }
-
-    // komenda sees its hufiec and the commandant sees all
-    private static bool CanSee(CurrentUser user, int troopId, int hufiecId)
-    {
-        return user.Role switch
-        {
-            UserRole.KomendantChoragwi => true,
-            UserRole.KomendaHufca => user.HufiecId == hufiecId,
-            UserRole.Druzynowy => user.TroopId == troopId,
-            _ => false
-        };
+        return PlanAccessRules.For(
+            user.Role,
+            user.TroopId == plan.TroopId,
+            user.HufiecId == plan.HufiecId,
+            plan.Status);
     }
 }
