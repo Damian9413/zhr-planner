@@ -32,6 +32,7 @@ Content-Type: application/json
   "startDate": "2027-01-20",
   "endDate": "2027-01-27",
   "location": "Bieszczady",
+  "characteristics": "Drużyna 20 osób, dużo nowych, przed wyjazdem trzeba powtórzyć ognisko",
   "troopId": 1
 }
 

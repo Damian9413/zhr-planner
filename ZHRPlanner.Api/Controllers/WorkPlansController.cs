@@ -54,6 +54,7 @@ public class WorkPlansController : ControllerBase
             EndDate = request.EndDate!.Value,
             Location = request.Location,
             DailySchedule = request.DailySchedule,
+            Characteristics = request.Characteristics,
             TroopId = request.TroopId!.Value,
             Status = WorkPlanStatus.Draft
         };

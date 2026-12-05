@@ -3,5 +3,7 @@ namespace ZHRPlanner.Api.Domain.Enums;
 public enum GoalCategory
 {
     Scouting,
-    Methodological
+    Methodological,
+    // goals for the troop staff
+    Staff
 }
