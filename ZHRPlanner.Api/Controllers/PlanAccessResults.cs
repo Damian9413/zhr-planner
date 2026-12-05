@@ -21,20 +21,10 @@ public static class PlanAccessResults
             return reading;
 
         if (permission == PlanPermission.ReadOnly)
-            return new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return ApiProblems.Of(StatusCodes.Status403Forbidden, "you can read this plan but not change it");
 
         if (permission == PlanPermission.Locked)
-        {
-            return new ObjectResult(new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Conflict",
-                Detail = "plan is submitted or approved, editing is locked"
-            })
-            {
-                StatusCode = StatusCodes.Status409Conflict
-            };
-        }
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "plan is submitted or approved, editing is locked");
 
         return null;
     }

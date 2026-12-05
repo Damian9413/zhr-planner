@@ -32,6 +32,8 @@ public class ActivitiesController : ControllerBase
 
         var activities = await _context.Activities
             .Where(a => a.WorkPlanId == workPlanId)
+            .OrderBy(a => a.Date)
+            .ThenBy(a => a.StartTime)
             .ToListAsync();
 
         return Ok(activities.Select(a => a.ToResponse()).ToList());
@@ -52,7 +54,7 @@ public class ActivitiesController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, CreateActivityRequest request)
+    public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, ActivityRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
@@ -61,13 +63,8 @@ public class ActivitiesController : ControllerBase
         if (workPlan is null) return NotFound();
 
         var date = request.Date!.Value;
-
-        // date must fall inside the trip
-        if (date < workPlan.StartDate || date > workPlan.EndDate)
-        {
-            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
-            return ValidationProblem();
-        }
+        var outside = OutsideTrip(workPlan, date);
+        if (outside is not null) return outside;
 
         var activity = new Activity
         {
@@ -92,7 +89,7 @@ public class ActivitiesController : ControllerBase
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    public async Task<ActionResult<ActivityResponse>> Update(int workPlanId, int id, UpdateActivityRequest request)
+    public async Task<ActionResult<ActivityResponse>> Update(int workPlanId, int id, ActivityRequest request)
     {
         var denied = await _access.Writing(User, workPlanId);
         if (denied is not null) return denied;
@@ -105,13 +102,8 @@ public class ActivitiesController : ControllerBase
         if (activity is null) return NotFound();
 
         var date = request.Date!.Value;
-
-        // date must fall inside the trip
-        if (date < workPlan.StartDate || date > workPlan.EndDate)
-        {
-            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
-            return ValidationProblem();
-        }
+        var outside = OutsideTrip(workPlan, date);
+        if (outside is not null) return outside;
 
         activity.Name = request.Name;
         activity.Description = request.Description;
@@ -144,5 +136,45 @@ public class ActivitiesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    [HttpPut("{id:int}/feedback")]
+    [Authorize(Roles = AppRoles.KomendaHufca)]
+    public async Task<ActionResult<ActivityResponse>> UpdateFeedback(
+        int workPlanId,
+        int id,
+        UpdateActivityFeedbackRequest request)
+    {
+        var denied = await _access.Reading(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
+        if (workPlan is null)
+            return NotFound();
+
+        // feedback only while the plan is submitted
+        if (workPlan.Status != WorkPlanStatus.Submitted)
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "feedback can be written only while the plan is submitted");
+
+        var activity = await _context.Activities
+            .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
+        if (activity is null)
+            return NotFound();
+
+        activity.ReviewerFeedback = request.Feedback;
+        await _context.SaveChangesAsync();
+
+        return Ok(activity.ToResponse());
+    }
+
+    // date must fall inside the trip
+    private ActionResult? OutsideTrip(WorkPlan workPlan, DateOnly date)
+    {
+        if (date >= workPlan.StartDate && date <= workPlan.EndDate)
+            return null;
+
+        ModelState.AddModelError("Date", "Date must be inside the work plan dates.");
+        return ValidationProblem();
     }
 }

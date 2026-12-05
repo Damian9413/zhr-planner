@@ -97,7 +97,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     b.HasIndex("GoalId");
 
-                    b.ToTable("ActivityGoals");
+                    b.ToTable("ActivityGoals", t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivityGoals_Weight", "\"Weight\" >= 1 AND \"Weight\" <= 5");
+                        });
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Goal", b =>
@@ -277,6 +280,10 @@ namespace ZHRPlanner.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ReviewComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");

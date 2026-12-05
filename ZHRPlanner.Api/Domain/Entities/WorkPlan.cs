@@ -14,6 +14,7 @@ public class WorkPlan
     public string? DailySchedule { get; set; }
     // troop needs before this trip
     public string? Characteristics { get; set; }
+    public string? ReviewComment { get; set; }
     
     public int TroopId { get; set; }
     public Troop Troop { get; set; } = null!;

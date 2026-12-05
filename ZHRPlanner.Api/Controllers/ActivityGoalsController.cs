@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
+using ZHRPlanner.Api.Domain.Entities;
 using ZHRPlanner.Api.Dtos.ActivityGoals;
 using ZHRPlanner.Api.Mappings;
 using ZHRPlanner.Api.Domain.Enums;
@@ -52,12 +53,47 @@ public class ActivityGoalsController : ControllerBase
         }
 
         if (result.Status == ActivityGoalLinkStatus.AlreadyLinked)
-            return Conflict();
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "goal is already linked to this activity");
 
         return CreatedAtAction(
-            nameof(Create),
-            new { workPlanId, activityId },
-            result.Link!.ToResponse());
+            nameof(GetById),
+            new { workPlanId, activityId, goalId = result.Link!.GoalId },
+            result.Link.ToResponse());
+    }
+
+    [HttpGet("{goalId:int}")]
+    public async Task<ActionResult<ActivityGoalResponse>> GetById(int workPlanId, int activityId, int goalId)
+    {
+        var denied = await _access.Reading(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var link = await FindLinkAsync(workPlanId, activityId, goalId);
+        if (link is null)
+            return NotFound();
+
+        return Ok(link.ToResponse());
+    }
+
+    [HttpPut("{goalId:int}")]
+    public async Task<ActionResult<ActivityGoalResponse>> Update(
+        int workPlanId,
+        int activityId,
+        int goalId,
+        UpdateActivityGoalRequest request)
+    {
+        var denied = await _access.Writing(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var link = await FindLinkAsync(workPlanId, activityId, goalId);
+        if (link is null)
+            return NotFound();
+
+        link.Weight = request.Weight!.Value;
+        await _context.SaveChangesAsync();
+
+        return Ok(link.ToResponse());
     }
 
     [HttpDelete("{goalId:int}")]
@@ -67,11 +103,7 @@ public class ActivityGoalsController : ControllerBase
         if (denied is not null)
             return denied;
 
-        var link = await _context.ActivityGoals
-            .FirstOrDefaultAsync(item =>
-                item.ActivityId == activityId &&
-                item.GoalId == goalId &&
-                item.Activity.WorkPlanId == workPlanId);
+        var link = await FindLinkAsync(workPlanId, activityId, goalId);
         if (link is null)
             return NotFound();
 
@@ -79,5 +111,13 @@ public class ActivityGoalsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private Task<ActivityGoal?> FindLinkAsync(int workPlanId, int activityId, int goalId)
+    {
+        return _context.ActivityGoals.FirstOrDefaultAsync(item =>
+            item.ActivityId == activityId &&
+            item.GoalId == goalId &&
+            item.Activity.WorkPlanId == workPlanId);
     }
 }

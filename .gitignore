@@ -483,9 +483,9 @@ $RECYCLE.BIN/
 
 ZHRPlanner.Api/Docs/PRD.md
 
-# local Cursor setup and thesis docs, not for GitHub
+# local Cursor setup and thesis notes, not for GitHub
 .cursor/
 .cursorignore
-docs/
-docs/plan-dzialania.md
+docs/*
+!docs/DECISIONS.md
 AGENTS.md

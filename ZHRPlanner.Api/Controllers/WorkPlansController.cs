@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
@@ -29,7 +30,9 @@ public class WorkPlansController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<WorkPlanResponse>>> GetAll()
     {
-        var workPlans = await _access.VisiblePlans(CurrentUser.From(User)).ToListAsync();
+        var workPlans = await _access.VisiblePlans(CurrentUser.From(User))
+            .OrderBy(wp => wp.StartDate)
+            .ToListAsync();
 
         return Ok(workPlans.Select(wp => wp.ToResponse()).ToList());
     }
@@ -51,7 +54,7 @@ public class WorkPlansController : ControllerBase
     {
         var user = CurrentUser.From(User);
         if (user.TroopId != request.TroopId)
-            return new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return ApiProblems.Of(StatusCodes.Status403Forbidden, "you can change plans only for your own troop");
 
         var troopExists = await _context.Troops.AnyAsync(t => t.Id == request.TroopId);
         if (!troopExists)
@@ -87,10 +90,6 @@ public class WorkPlansController : ControllerBase
         if (denied is not null)
             return denied;
 
-        var user = CurrentUser.From(User);
-        if (user.TroopId != request.TroopId)
-            return new StatusCodeResult(StatusCodes.Status403Forbidden);
-
         var workPlan = await _context.WorkPlans.FindAsync(id);
         if (workPlan is null)
             return NotFound();
@@ -112,7 +111,6 @@ public class WorkPlansController : ControllerBase
         workPlan.Location = request.Location;
         workPlan.DailySchedule = request.DailySchedule;
         workPlan.Characteristics = request.Characteristics;
-        workPlan.TroopId = request.TroopId!.Value;
         await _context.SaveChangesAsync();
 
         return Ok(workPlan.ToResponse());
@@ -129,6 +127,10 @@ public class WorkPlansController : ControllerBase
         var workPlan = await _context.WorkPlans.FindAsync(id);
         if (workPlan is null)
             return NotFound();
+
+        // delete only a draft
+        if (workPlan.Status != WorkPlanStatus.Draft)
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "plan was already reviewed, it cannot be deleted");
 
         _context.WorkPlans.Remove(workPlan);
         await _context.SaveChangesAsync();
@@ -149,13 +151,15 @@ public class WorkPlansController : ControllerBase
 
     [HttpPost("{id:int}/request-changes")]
     [Authorize(Roles = AppRoles.KomendaHufca)]
-    public async Task<ActionResult<WorkPlanResponse>> RequestChanges(int id)
+    public async Task<ActionResult<WorkPlanResponse>> RequestChanges(
+        int id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RequestChangesRequest? request)
     {
         var denied = await _access.Reading(User, id);
         if (denied is not null)
             return denied;
 
-        return await Change(id, WorkPlanStatus.ChangesRequest);
+        return await Change(id, WorkPlanStatus.ChangesRequest, request?.ReviewComment);
     }
 
     [HttpPost("{id:int}/approve")]
@@ -169,15 +173,20 @@ public class WorkPlansController : ControllerBase
         return await Change(id, WorkPlanStatus.Approved);
     }
 
-    private async Task<ActionResult<WorkPlanResponse>> Change(int id, WorkPlanStatus target)
+    private async Task<ActionResult<WorkPlanResponse>> Change(
+        int id,
+        WorkPlanStatus target,
+        string? reviewComment = null)
     {
-        var result = await _status.ChangeAsync(id, target);
+        var result = await _status.ChangeAsync(id, target, reviewComment);
 
         if (result.Status == WorkPlanStatusChangeStatus.PlanMissing)
             return NotFound();
 
         if (result.Status == WorkPlanStatusChangeStatus.NotAllowed)
-            return Conflict();
+            return ApiProblems.Of(
+                StatusCodes.Status409Conflict,
+                $"cannot change status from {result.Plan!.Status} to {target}");
 
         return Ok(result.Plan!.ToResponse());
     }

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ZHRPlanner.Api.Domain.Enums;
-using ZHRPlanner.Api.Dtos;
+using ZHRPlanner.Api.Domain.Rules;
 
 namespace ZHRPlanner.Api.Dtos.WorkPlans;
 
@@ -11,12 +11,11 @@ public record UpdateWorkPlanRequest(
     [Required] DateOnly? EndDate,
     [MaxLength(200)] string? Location,
     [MaxLength(4000)] string? DailySchedule,
-    [MaxLength(2000)] string? Characteristics,
-    [Required] int? TroopId
+    [MaxLength(2000)] string? Characteristics
 ) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        return ScheduleRules.EndAfterStart(StartDate, EndDate);
+        return ScheduleRules.EndAfterStart(StartDate, EndDate, nameof(StartDate), nameof(EndDate));
     }
 }
