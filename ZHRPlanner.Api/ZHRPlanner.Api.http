@@ -286,3 +286,24 @@ DELETE {{host}}/api/workplans/1/patrols/1
 
 ### podsumowanie planu 1 po zastępach → 200
 GET {{host}}/api/workplans/1/summary
+
+### wyślij szkic planu 1 → 200 status Submitted
+POST {{host}}/api/workplans/1/submit
+
+### wyślij drugi raz → 409
+POST {{host}}/api/workplans/1/submit
+
+### odeślij do poprawek → 200 status ChangesRequest
+POST {{host}}/api/workplans/1/request-changes
+
+### zatwierdź z poprawek bez ponownego wysłania → 409
+POST {{host}}/api/workplans/1/approve
+
+### wyślij poprawiony plan → 200 status Submitted
+POST {{host}}/api/workplans/1/submit
+
+### zatwierdź → 200 status Approved
+POST {{host}}/api/workplans/1/approve
+
+### status nieistniejącego planu → 404
+POST {{host}}/api/workplans/999/submit
