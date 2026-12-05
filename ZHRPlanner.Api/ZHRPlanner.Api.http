@@ -1,29 +1,63 @@
 @host = http://localhost:5045
 
-###
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "druzynowy@example.com",
+  "password": "dev-druzynowy"
+}
+
+# @name loginKomenda
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "komenda@example.com",
+  "password": "dev-komenda"
+}
+
+### złe hasło → 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "druzynowy@example.com",
+  "password": "zle-haslo"
+}
+
+### drużyna, tylko komenda hufca → 201
 POST {{host}}/api/troops
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
 Content-Type: application/json
 
 {
   "shortName": "1 KDH",
-  "fullName": "1 Krakowska Drużyna Harcerzy"
+  "fullName": "1 Krakowska Drużyna Harcerzy",
+  "hufiecId": 1
 }
-###
+### pusta nazwa → 400
 POST {{host}}/api/troops
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
 Content-Type: application/json
 
 {
   "shortName": "",
-  "fullName": null
+  "fullName": null,
+  "hufiecId": 1
 }
 ###
 GET {{host}}/api/troops
+Authorization: Bearer {{login.response.body.$.token}}
 
 ###
 GET {{host}}/api/troops/1
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### poprawny plan
 POST {{host}}/api/workplans
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -38,6 +72,7 @@ Content-Type: application/json
 
 ### nieistniejąca drużyna → 400
 POST {{host}}/api/workplans
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -50,6 +85,7 @@ Content-Type: application/json
 
 ### odwrócone daty → 400
 POST {{host}}/api/workplans
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -62,9 +98,11 @@ Content-Type: application/json
 
 ### lista planów
 GET {{host}}/api/workplans
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### dodaj cel do planu 1
 POST {{host}}/api/workplans/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -75,6 +113,7 @@ Content-Type: application/json
 
 ### cel bez kategorii → 400
 POST {{host}}/api/workplans/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -83,6 +122,7 @@ Content-Type: application/json
 
 ### cel do nieistniejącego planu → 404
 POST {{host}}/api/workplans/999/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -92,12 +132,15 @@ Content-Type: application/json
 
 ### cele planu 1
 GET {{host}}/api/workplans/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### cel 1 z planu 1
 GET {{host}}/api/workplans/1/goals/1
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### poprawne zajęcia w terminie planu 1 → 201
 POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -115,6 +158,7 @@ Content-Type: application/json
 
 ### koniec przed początkiem → 400
 POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -128,6 +172,7 @@ Content-Type: application/json
 
 ### data poza wyjazdem → 400
 POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -141,6 +186,7 @@ Content-Type: application/json
 
 ### zajęcia do nieistniejącego planu → 404
 POST {{host}}/api/workplans/999/activities
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -154,12 +200,15 @@ Content-Type: application/json
 
 ### zajęcia planu 1
 GET {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### zajęcia 1 z planu 1
 GET {{host}}/api/workplans/1/activities/1
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### podepnij cel 1 do zajęć 1 wagą 3 → 201
 POST {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -169,6 +218,7 @@ Content-Type: application/json
 
 ### waga poza 1–5 → 400
 POST {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -178,6 +228,7 @@ Content-Type: application/json
 
 ### ta sama para drugi raz → 409
 POST {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -187,6 +238,7 @@ Content-Type: application/json
 
 ### cel spoza tego planu → 400
 POST {{host}}/api/workplans/1/activities/1/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -196,6 +248,7 @@ Content-Type: application/json
 
 ### zajęcia spoza tego planu → 404
 POST {{host}}/api/workplans/1/activities/999/goals
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -205,15 +258,19 @@ Content-Type: application/json
 
 ### pokrycie celów planu 1 → 200
 GET {{host}}/api/workplans/1/goal-coverage
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### pokrycie nieistniejącego planu → 404
 GET {{host}}/api/workplans/999/goal-coverage
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### podsumowanie planu 1 przed zastępami → 200
 GET {{host}}/api/workplans/1/summary
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### zastęp Wilki → 201
 POST {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -224,6 +281,7 @@ Content-Type: application/json
 
 ### zastęp Orły → 201
 POST {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -233,6 +291,7 @@ Content-Type: application/json
 
 ### zastęp Sowy → 201
 POST {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -243,6 +302,7 @@ Content-Type: application/json
 
 ### ta sama nazwa na tym planie → 409
 POST {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -252,6 +312,7 @@ Content-Type: application/json
 
 ### zero osób → 400
 POST {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -261,6 +322,7 @@ Content-Type: application/json
 
 ### zastęp do nieistniejącego planu → 404
 POST {{host}}/api/workplans/999/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -270,9 +332,11 @@ Content-Type: application/json
 
 ### lista zastępów planu 1
 GET {{host}}/api/workplans/1/patrols
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### zmiana uwag zastępu 1 → 200
 PUT {{host}}/api/workplans/1/patrols/1
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -283,27 +347,36 @@ Content-Type: application/json
 
 ### usuń zastęp 1 → 204
 DELETE {{host}}/api/workplans/1/patrols/1
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### podsumowanie planu 1 po zastępach → 200
 GET {{host}}/api/workplans/1/summary
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### wyślij szkic planu 1 → 200 status Submitted
 POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### wyślij drugi raz → 409
 POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### odeślij do poprawek → 200 status ChangesRequest
 POST {{host}}/api/workplans/1/request-changes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
 
 ### zatwierdź z poprawek bez ponownego wysłania → 409
 POST {{host}}/api/workplans/1/approve
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
 
 ### wyślij poprawiony plan → 200 status Submitted
 POST {{host}}/api/workplans/1/submit
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### zatwierdź → 200 status Approved
 POST {{host}}/api/workplans/1/approve
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
 
 ### status nieistniejącego planu → 404
 POST {{host}}/api/workplans/999/submit
+Authorization: Bearer {{login.response.body.$.token}}

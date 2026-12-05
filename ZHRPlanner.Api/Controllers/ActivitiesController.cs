@@ -1,28 +1,34 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
+using ZHRPlanner.Api.Domain.Enums;
 using ZHRPlanner.Api.Dtos.Activities;
 using ZHRPlanner.Api.Mappings;
+using ZHRPlanner.Api.Services;
 
 namespace ZHRPlanner.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/workplans/{workPlanId:int}/activities")]
 public class ActivitiesController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly PlanAccess _access;
 
-    public ActivitiesController(AppDbContext context)
+    public ActivitiesController(AppDbContext context, PlanAccess access)
     {
         _context = context;
+        _access = access;
     }
 
     [HttpGet]
     public async Task<ActionResult<List<ActivityResponse>>> GetAll(int workPlanId)
     {
-        var workPlanExists = await _context.WorkPlans.AnyAsync(wp => wp.Id == workPlanId);
-        if (!workPlanExists) return NotFound();
+        var denied = await See(workPlanId);
+        if (denied is not null) return denied;
 
         var activities = await _context.Activities
             .Where(a => a.WorkPlanId == workPlanId)
@@ -34,6 +40,9 @@ public class ActivitiesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ActivityResponse>> GetById(int workPlanId, int id)
     {
+        var denied = await See(workPlanId);
+        if (denied is not null) return denied;
+
         var activity = await _context.Activities
             .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
         if (activity is null) return NotFound();
@@ -42,8 +51,12 @@ public class ActivitiesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<ActivityResponse>> Create(int workPlanId, CreateActivityRequest request)
     {
+        var denied = await Edit(workPlanId);
+        if (denied is not null) return denied;
+
         var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
         if (workPlan is null) return NotFound();
 
@@ -75,5 +88,17 @@ public class ActivitiesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetById), new { workPlanId, id = activity.Id }, activity.ToResponse());
+    }
+
+    private async Task<ActionResult?> See(int workPlanId)
+    {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        return PlanAccessResults.WhenReading(permission);
+    }
+
+    private async Task<ActionResult?> Edit(int workPlanId)
+    {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        return PlanAccessResults.WhenWriting(permission);
     }
 }

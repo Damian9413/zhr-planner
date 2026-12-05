@@ -7,6 +7,6 @@ public static class TroopMappings
 {
     public static TroopResponse ToResponse(this Troop troop)
     {
-        return new TroopResponse(troop.Id, troop.ShortName, troop.FullName);
+        return new TroopResponse(troop.Id, troop.ShortName, troop.FullName, troop.HufiecId);
     }
 }

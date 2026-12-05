@@ -1,29 +1,35 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
 using ZHRPlanner.Api.Dtos.Patrols;
+using ZHRPlanner.Api.Domain.Enums;
 using ZHRPlanner.Api.Mappings;
+using ZHRPlanner.Api.Services;
 
 namespace ZHRPlanner.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/workplans/{workPlanId:int}/patrols")]
 public class PatrolsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly PlanAccess _access;
 
-    public PatrolsController(AppDbContext context)
+    public PatrolsController(AppDbContext context, PlanAccess access)
     {
         _context = context;
+        _access = access;
     }
 
     [HttpGet]
     public async Task<ActionResult<List<PatrolResponse>>> GetAll(int workPlanId)
     {
-        var workPlanExists = await _context.WorkPlans.AnyAsync(wp => wp.Id == workPlanId);
-        if (!workPlanExists)
-            return NotFound();
+        var denied = await See(workPlanId);
+        if (denied is not null)
+            return denied;
 
         var patrols = await _context.Patrols
             .Where(p => p.WorkPlanId == workPlanId)
@@ -35,6 +41,10 @@ public class PatrolsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PatrolResponse>> GetById(int workPlanId, int id)
     {
+        var denied = await See(workPlanId);
+        if (denied is not null)
+            return denied;
+
         var patrol = await FindOnPlanAsync(workPlanId, id);
         if (patrol is null)
             return NotFound();
@@ -43,11 +53,12 @@ public class PatrolsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<PatrolResponse>> Create(int workPlanId, CreatePatrolRequest request)
     {
-        var workPlanExists = await _context.WorkPlans.AnyAsync(wp => wp.Id == workPlanId);
-        if (!workPlanExists)
-            return NotFound();
+        var denied = await Edit(workPlanId);
+        if (denied is not null)
+            return denied;
 
         // same patrol name cannot repeat on one plan
         if (await NameTakenAsync(workPlanId, request.Name))
@@ -71,8 +82,13 @@ public class PatrolsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<PatrolResponse>> Update(int workPlanId, int id, UpdatePatrolRequest request)
     {
+        var denied = await Edit(workPlanId);
+        if (denied is not null)
+            return denied;
+
         var patrol = await FindOnPlanAsync(workPlanId, id);
         if (patrol is null)
             return NotFound();
@@ -89,8 +105,13 @@ public class PatrolsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<IActionResult> Delete(int workPlanId, int id)
     {
+        var denied = await Edit(workPlanId);
+        if (denied is not null)
+            return denied;
+
         var patrol = await FindOnPlanAsync(workPlanId, id);
         if (patrol is null)
             return NotFound();
@@ -99,6 +120,18 @@ public class PatrolsController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private async Task<ActionResult?> See(int workPlanId)
+    {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        return PlanAccessResults.WhenReading(permission);
+    }
+
+    private async Task<ActionResult?> Edit(int workPlanId)
+    {
+        var permission = await _access.ForPlanAsync(CurrentUser.From(User), workPlanId);
+        return PlanAccessResults.WhenWriting(permission);
     }
 
     private Task<Patrol?> FindOnPlanAsync(int workPlanId, int id)
