@@ -16,6 +16,9 @@ public class ReviewNote
     public bool IsRoundComment { get; set; }
     public string? Text { get; set; }
     public int? RoundNumber { get; set; }
+    // the version komenda was reading, empty for notes older than versions
+    public int? WorkPlanSnapshotId { get; set; }
+    public WorkPlanSnapshot? WorkPlanSnapshot { get; set; }
     public int CreatedByUserId { get; set; }
     public User CreatedByUser { get; set; } = null!;
     public DateTime CreatedAt { get; set; }

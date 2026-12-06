@@ -103,8 +103,9 @@ public class UsersController : ControllerBase
         if (user.Id == CurrentUser.From(User).Id)
             return ApiProblems.Of(StatusCodes.Status409Conflict, "You cannot delete your own account");
 
-        if (await _context.ReviewNotes.AnyAsync(n => n.CreatedByUserId == id))
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "This account has review history, block it instead");
+        if (await _context.ReviewNotes.AnyAsync(n => n.CreatedByUserId == id)
+            || await _context.WorkPlanSnapshots.AnyAsync(s => s.CreatedByUserId == id))
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "This account has plan history, block it instead");
 
         _context.Users.Remove(user);
         await _context.SaveChangesAsync();

@@ -25,6 +25,8 @@ public class AppDbContext : DbContext
     public DbSet<PlanMaterial> PlanMaterials { get; set; } = null!;
     public DbSet<StaffTask> StaffTasks { get; set; } = null!;
     public DbSet<StepGoal> StepGoals { get; set; } = null!;
+    public DbSet<WorkPlanSnapshot> WorkPlanSnapshots { get; set; } = null!;
+    public DbSet<Notification> Notifications { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -342,6 +344,62 @@ public class AppDbContext : DbContext
             .HasOne(n => n.CreatedByUser)
             .WithMany()
             .HasForeignKey(n => n.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // a version a note points to cannot go away
+        modelBuilder.Entity<ReviewNote>()
+            .HasOne(n => n.WorkPlanSnapshot)
+            .WithMany()
+            .HasForeignKey(n => n.WorkPlanSnapshotId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // WorkPlanSnapshot: history, so the plan and the author cannot be deleted under it
+        modelBuilder.Entity<WorkPlanSnapshot>()
+            .Property(s => s.Content)
+            .HasColumnType("jsonb");
+
+        modelBuilder.Entity<WorkPlanSnapshot>()
+            .HasIndex(s => new { s.WorkPlanId, s.Version })
+            .IsUnique();
+
+        modelBuilder.Entity<WorkPlanSnapshot>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_WorkPlanSnapshots_Version",
+                "\"Version\" >= 1"));
+
+        modelBuilder.Entity<WorkPlanSnapshot>()
+            .HasOne(s => s.WorkPlan)
+            .WithMany()
+            .HasForeignKey(s => s.WorkPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<WorkPlanSnapshot>()
+            .HasOne(s => s.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(s => s.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Notification
+        modelBuilder.Entity<Notification>()
+            .Property(n => n.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // the bell reads the newest notifications of one person
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => new { n.UserId, n.CreatedAt });
+
+        // notifications are the inbox of one person, they go away only with the account
+        modelBuilder.Entity<Notification>()
+            .HasOne(n => n.User)
+            .WithMany()
+            .HasForeignKey(n => n.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Notification>()
+            .HasOne(n => n.WorkPlan)
+            .WithMany()
+            .HasForeignKey(n => n.WorkPlanId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
