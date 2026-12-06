@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { UserRole, WorkPlanStatus } from '../api/types'
-import { planCapabilities, type PlanCapabilities } from './planAccess'
+import { noteHint, planCapabilities, type PlanCapabilities } from './planAccess'
+
+describe('noteHint', () => {
+  it('explains why the note form is hidden', () => {
+    expect(noteHint('KomendaHufca', 'Draft')).toContain('wyśle plan')
+    expect(noteHint('KomendaHufca', 'Submitted')).toBeNull()
+    expect(noteHint('KomendaHufca', 'ChangesRequest')).toBeNull()
+    expect(noteHint('KomendantChoragwi', 'Submitted')).toBeNull()
+  })
+})
 
 const roles: UserRole[] = ['Druzynowy', 'KomendaHufca', 'KomendantChoragwi']
 const statuses: WorkPlanStatus[] = ['Draft', 'Submitted', 'ChangesRequest', 'Approved']
@@ -11,7 +20,7 @@ const allowed: Record<keyof PlanCapabilities, string[]> = {
   canSubmit: ['Druzynowy:Draft', 'Druzynowy:ChangesRequest'],
   canRequestChanges: ['KomendaHufca:Submitted'],
   canApprove: ['KomendaHufca:Submitted'],
-  canAddNote: ['KomendaHufca:Submitted'],
+  canAddNote: ['KomendaHufca:Submitted', 'KomendaHufca:ChangesRequest'],
   canAddressNote: ['Druzynowy:ChangesRequest'],
   canDelete: ['Druzynowy:Draft'],
 }

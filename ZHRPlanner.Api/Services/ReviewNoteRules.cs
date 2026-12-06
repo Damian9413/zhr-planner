@@ -4,10 +4,11 @@ namespace ZHRPlanner.Api.Services;
 
 public static class ReviewNoteRules
 {
-    // add a note only on a submitted plan
+    // komenda adds notes while it reviews and while the leader fixes the plan
     public static bool CanAdd(UserRole role, WorkPlanStatus status)
     {
-        return role == UserRole.KomendaHufca && status == WorkPlanStatus.Submitted;
+        return role == UserRole.KomendaHufca
+            && (status == WorkPlanStatus.Submitted || status == WorkPlanStatus.ChangesRequest);
     }
 
     // address a note only after changes were requested

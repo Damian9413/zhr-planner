@@ -70,7 +70,7 @@ Login: `POST /api/auth/login` with `email` and `password`. Later requests use th
 ## Roles
 
 - **Druzynowy** creates and edits plans of their own troop while the plan is a draft or came back for changes. They send the plan (`submit`).
-- **KomendaHufca** sees plans of troops in their hufiec. They can send a plan back for changes, approve it, and write a remark on an activity, a schedule cell or the whole plan while the plan is submitted.
+- **KomendaHufca** sees plans of troops in their hufiec. They can send a plan back for changes, approve it, and write a remark on an activity, a schedule cell or the whole plan while the plan is submitted or sent back for changes.
 - **KomendantChoragwi** sees every plan. They do not approve plans.
 
 A plan you cannot see returns 404. A plan you can read but not change returns 403. A submitted or approved plan is locked, so an edit returns 409.

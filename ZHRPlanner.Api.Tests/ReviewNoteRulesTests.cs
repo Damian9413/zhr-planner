@@ -7,7 +7,8 @@ public class ReviewNoteRulesTests
 {
     private static readonly HashSet<(UserRole Role, WorkPlanStatus Status)> CanAddPairs = new()
     {
-        (UserRole.KomendaHufca, WorkPlanStatus.Submitted)
+        (UserRole.KomendaHufca, WorkPlanStatus.Submitted),
+        (UserRole.KomendaHufca, WorkPlanStatus.ChangesRequest)
     };
 
     private static readonly HashSet<(UserRole Role, WorkPlanStatus Status)> CanAddressPairs = new()
