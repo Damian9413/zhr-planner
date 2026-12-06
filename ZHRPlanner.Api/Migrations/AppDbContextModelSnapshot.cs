@@ -30,14 +30,19 @@ namespace ZHRPlanner.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<TimeOnly>("EndTime")
+                    b.Property<string>("EndBlock")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("EndTime")
                         .HasColumnType("time without time zone");
 
                     b.Property<int>("HelperCount")
@@ -56,6 +61,9 @@ namespace ZHRPlanner.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ResponsiblePerson")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -65,7 +73,15 @@ namespace ZHRPlanner.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<TimeOnly>("StartTime")
+                    b.Property<string>("StartBlock")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("StartTime")
                         .HasColumnType("time without time zone");
 
                     b.Property<int>("WorkPlanId")
@@ -75,7 +91,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     b.HasIndex("WorkPlanId");
 
-                    b.ToTable("Activities");
+                    b.ToTable("Activities", t =>
+                        {
+                            t.HasCheckConstraint("CK_Activities_Order", "\"Order\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityGoal", b =>

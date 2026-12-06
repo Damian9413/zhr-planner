@@ -137,6 +137,22 @@ public class AppDbContext : DbContext
             .Property(a => a.SafetyNotes)
             .HasMaxLength(1000);
 
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.StartBlock)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.EndBlock)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // order is a position so it cannot be negative
+        modelBuilder.Entity<Activity>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_Activities_Order",
+                "\"Order\" >= 0"));
+
         // Patrol
         modelBuilder.Entity<Patrol>()
             .Property(p => p.Name)

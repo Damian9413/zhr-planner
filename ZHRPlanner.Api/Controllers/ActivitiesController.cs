@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
 using ZHRPlanner.Api.Domain.Enums;
+using ZHRPlanner.Api.Domain.Rules;
 using ZHRPlanner.Api.Dtos.Activities;
 using ZHRPlanner.Api.Mappings;
 using ZHRPlanner.Api.Services;
@@ -32,11 +33,9 @@ public class ActivitiesController : ControllerBase
 
         var activities = await _context.Activities
             .Where(a => a.WorkPlanId == workPlanId)
-            .OrderBy(a => a.Date)
-            .ThenBy(a => a.StartTime)
             .ToListAsync();
 
-        return Ok(activities.Select(a => a.ToResponse()).ToList());
+        return Ok(ScheduleOrder.Sort(activities).Select(a => a.ToResponse()).ToList());
     }
 
     [HttpGet("{id:int}")]
@@ -62,17 +61,22 @@ public class ActivitiesController : ControllerBase
         var workPlan = await _context.WorkPlans.FindAsync(workPlanId);
         if (workPlan is null) return NotFound();
 
-        var date = request.Date!.Value;
-        var outside = OutsideTrip(workPlan, date);
+        var outside = OutsideTrip(workPlan, request);
         if (outside is not null) return outside;
 
+        var startDate = request.StartDate!.Value;
+        var startBlock = request.StartBlock!.Value;
         var activity = new Activity
         {
             Name = request.Name,
             Description = request.Description,
-            Date = date,
-            StartTime = request.StartTime!.Value,
-            EndTime = request.EndTime!.Value,
+            StartDate = startDate,
+            StartBlock = startBlock,
+            EndDate = request.EndDate!.Value,
+            EndBlock = request.EndBlock!.Value,
+            Order = request.Order ?? await NextOrderAsync(workPlanId, startDate, startBlock),
+            StartTime = request.StartTime,
+            EndTime = request.EndTime,
             Location = request.Location,
             NeededItems = request.NeededItems,
             HelperCount = request.HelperCount!.Value,
@@ -101,15 +105,24 @@ public class ActivitiesController : ControllerBase
             .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
         if (activity is null) return NotFound();
 
-        var date = request.Date!.Value;
-        var outside = OutsideTrip(workPlan, date);
+        var outside = OutsideTrip(workPlan, request);
         if (outside is not null) return outside;
 
+        var startDate = request.StartDate!.Value;
+        var startBlock = request.StartBlock!.Value;
+        var sameCell = activity.StartDate == startDate && activity.StartBlock == startBlock;
+
+        // no order keeps the place or goes last in a new cell
+        activity.Order = request.Order
+            ?? (sameCell ? activity.Order : await NextOrderAsync(workPlanId, startDate, startBlock));
         activity.Name = request.Name;
         activity.Description = request.Description;
-        activity.Date = date;
-        activity.StartTime = request.StartTime!.Value;
-        activity.EndTime = request.EndTime!.Value;
+        activity.StartDate = startDate;
+        activity.StartBlock = startBlock;
+        activity.EndDate = request.EndDate!.Value;
+        activity.EndBlock = request.EndBlock!.Value;
+        activity.StartTime = request.StartTime;
+        activity.EndTime = request.EndTime;
         activity.Location = request.Location;
         activity.NeededItems = request.NeededItems;
         activity.HelperCount = request.HelperCount!.Value;
@@ -138,13 +151,24 @@ public class ActivitiesController : ControllerBase
         return NoContent();
     }
 
-    // date must fall inside the trip
-    private ActionResult? OutsideTrip(WorkPlan workPlan, DateOnly date)
+    // start and end must fall inside the trip
+    private ActionResult? OutsideTrip(WorkPlan workPlan, ActivityRequest request)
     {
-        if (date >= workPlan.StartDate && date <= workPlan.EndDate)
-            return null;
+        if (!ScheduleRules.InsideTrip(request.StartDate!.Value, workPlan.StartDate, workPlan.EndDate))
+            ModelState.AddModelError(nameof(ActivityRequest.StartDate), "Start date must be inside the work plan dates.");
 
-        ModelState.AddModelError(nameof(ActivityRequest.Date), "Date must be inside the work plan dates.");
-        return ValidationProblem();
+        if (!ScheduleRules.InsideTrip(request.EndDate!.Value, workPlan.StartDate, workPlan.EndDate))
+            ModelState.AddModelError(nameof(ActivityRequest.EndDate), "End date must be inside the work plan dates.");
+
+        return ModelState.IsValid ? null : ValidationProblem();
+    }
+
+    // new activity goes last in its start cell
+    private async Task<int> NextOrderAsync(int workPlanId, DateOnly date, ScheduleBlock block)
+    {
+        var last = await _context.Activities
+            .Where(a => a.WorkPlanId == workPlanId && a.StartDate == date && a.StartBlock == block)
+            .MaxAsync(a => (int?)a.Order);
+        return last is null ? 0 : last.Value + 1;
     }
 }
