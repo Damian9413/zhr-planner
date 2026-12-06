@@ -37,6 +37,8 @@ public static class DevDataSeeder
                 new User
                 {
                     Email = "druzynowy@example.com",
+                    DisplayName = "Drużynowy",
+                    CreatedAt = DateTime.UtcNow,
                     PasswordHash = PasswordHasher.Hash("dev-druzynowy"),
                     Role = UserRole.Druzynowy,
                     TroopId = troop.Id
@@ -44,6 +46,8 @@ public static class DevDataSeeder
                 new User
                 {
                     Email = "komenda@example.com",
+                    DisplayName = "Komenda hufca",
+                    CreatedAt = DateTime.UtcNow,
                     PasswordHash = PasswordHasher.Hash("dev-komenda"),
                     Role = UserRole.KomendaHufca,
                     HufiecId = hufiec.Id
@@ -51,6 +55,8 @@ public static class DevDataSeeder
                 new User
                 {
                     Email = "komendant@example.com",
+                    DisplayName = "Komendant chorągwi",
+                    CreatedAt = DateTime.UtcNow,
                     PasswordHash = PasswordHasher.Hash("dev-komendant"),
                     Role = UserRole.KomendantChoragwi
                 });

@@ -67,6 +67,8 @@ These passwords exist only in local Development. They are not created in product
 
 Login: `POST /api/auth/login` with `email` and `password`. Later requests use the header `Authorization: Bearer <token>`.
 
+Anyone can make an account (`/rejestracja`). A new account is a leader without a troop, so it sees no plans. Komenda hufca or the commandant gives it a troop and a role in "Użytkownicy". The change works after the next login, because the troop sits in the token.
+
 ## Roles
 
 - **Druzynowy** creates and edits plans of their own troop while the plan is a draft or came back for changes. They send the plan (`submit`).
@@ -82,6 +84,11 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/api/auth/login` | token |
+| POST | `/api/auth/register` | open sign up, the account sees no plans until komenda gives it a troop |
+| GET, PUT | `/api/auth/me` | my account, change the name and the nickname |
+| POST | `/api/auth/change-password` | change my password |
+| GET, POST, PUT, DELETE | `/api/users` and `/api/users/{id}` | accounts, only komenda (own hufiec) and the commandant |
+| PATCH | `/api/users/{id}/active` | block or unblock an account |
 | GET, POST | `/api/hufce` | hufce (the commandant creates one) |
 | GET, POST | `/api/troops` | troops |
 | GET, POST, PUT, DELETE | `/api/workplans` and `/api/workplans/{id}` | plans |
@@ -140,4 +147,10 @@ Jwt__Audience=...
 Jwt__Key=...   # at least 32 characters
 ```
 
-The API does not start when the key is shorter than that. `dev-*` accounts are created only in Development. In production you create users yourself. This MVP has no public registration.
+The API does not start when the key is shorter than that. `dev-*` accounts are created only in Development. In production the first commandant account has to be put in the database by hand, then komenda and the commandant create and assign the other accounts. Open registration makes accounts without access.
+
+## Future development
+
+- a limit of login and register tries (rate limiting)
+- a blocked account loses access at once, today its token still works until it expires
+- password reset by email
