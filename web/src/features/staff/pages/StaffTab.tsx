@@ -85,6 +85,7 @@ export function StaffTab() {
                           planId={plan.id}
                           tasks={tasks.filter((task) => task.staffMemberId === member.id)}
                           capabilities={capabilities}
+                          onEdit={(task) => taskPanel.open(String(task.id))}
                           meta={(task) => {
                             const activity = task.activityId === null ? undefined : activityById.get(task.activityId)
                             return (
@@ -96,7 +97,7 @@ export function StaffTab() {
                             )
                           }}
                         />
-                        {capabilities.canAddTask && (
+                        {capabilities.canManageTasks && (
                           <Link to={`?zadanie=nowe&osoba=${member.id}`} className="self-start text-label-sm text-primary underline-offset-4 hover:underline">
                             + Dodaj zadanie
                           </Link>
@@ -113,7 +114,7 @@ export function StaffTab() {
 
       {capabilities.canEdit && editing.isOpen && <StaffPanel key={panel.value} planId={plan.id} member={editing.item} freeColor={nextFreeColor(list)} onClose={panel.close} />}
 
-      {capabilities.canChangeTask && editingTask.isOpen && (
+      {capabilities.canManageTasks && editingTask.isOpen && (
         <TaskPanel
           key={taskPanel.value}
           planId={plan.id}

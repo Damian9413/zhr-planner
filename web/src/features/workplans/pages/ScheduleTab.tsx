@@ -22,7 +22,7 @@ export function ScheduleTab() {
   const activitiesQuery = useActivities(plan.id)
   const reviewsQuery = useReviews(plan.id)
   const staff = useStaff(plan.id).data ?? []
-  const panel = usePanelParam('zajecia', ['data', 'blok'])
+  const panel = usePanelParam('zajecia', ['data', 'blok', 'zadanie'])
   const [target, setTarget] = useState<NoteTarget>({ kind: 'plan' })
   const [focused, setFocused] = useState<{ cell: string | null; activityId: number | null }>({ cell: null, activityId: null })
   const rounds = reviewsQuery.data ?? []

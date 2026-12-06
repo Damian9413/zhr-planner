@@ -5,11 +5,14 @@ import type { StaffMemberResponse } from '../../shared/api/types'
 import { Button } from '../../shared/ui/Button'
 import { cx } from '../../shared/ui/cx'
 import { Input, Select } from '../../shared/ui/Input'
+import { panelItem, usePanelParam } from '../../shared/ui/usePanelParam'
 import { staffDotClass } from '../staff/staffColors'
 import { staffById } from '../staff/staffLookup'
+import { useActivities } from '../workplans/api'
 import { useSaveTask, useTasks } from './api'
 import { formToTaskRequest, taskSchema } from './schema'
 import { TaskList } from './TaskList'
+import { TaskPanel } from './TaskPanel'
 
 type ActivityTasksProps = {
   planId: number
@@ -19,8 +22,12 @@ type ActivityTasksProps = {
 }
 
 // tasks of one activity, a task added here shows in the staff tab too
+// the edit panel opens on top of the activity panel, so the leader stays in the schedule
 export function ActivityTasks({ planId, activityId, staff, capabilities }: ActivityTasksProps) {
   const tasks = (useTasks(planId).data ?? []).filter((task) => task.activityId === activityId)
+  const activities = useActivities(planId).data ?? []
+  const taskPanel = usePanelParam('zadanie')
+  const editing = panelItem(taskPanel.value, tasks)
   const save = useSaveTask(planId)
   const byId = staffById(staff)
   const [text, setText] = useState('')
@@ -28,7 +35,7 @@ export function ActivityTasks({ planId, activityId, staff, capabilities }: Activ
   const [problem, setProblem] = useState<string | null>(null)
   const error = problem ?? serverFieldErrors(save.error)[0]?.[1] ?? formErrorText(save.error)
 
-  if (!capabilities.canAddTask && tasks.length === 0) return null
+  if (!capabilities.canManageTasks && tasks.length === 0) return null
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -46,6 +53,7 @@ export function ActivityTasks({ planId, activityId, staff, capabilities }: Activ
         planId={planId}
         tasks={tasks}
         capabilities={capabilities}
+        onEdit={(task) => taskPanel.open(String(task.id))}
         meta={(task) => {
           const member = byId.get(task.staffMemberId)
           return (
@@ -58,7 +66,7 @@ export function ActivityTasks({ planId, activityId, staff, capabilities }: Activ
           )
         }}
       />
-      {capabilities.canAddTask &&
+      {capabilities.canManageTasks &&
         (staff.length === 0 ? (
           <p className="text-body-md text-on-surface-muted">Dodaj najpierw osobę w zakładce Kadra, żeby przypisać jej zadanie.</p>
         ) : (
@@ -82,6 +90,9 @@ export function ActivityTasks({ planId, activityId, staff, capabilities }: Activ
           </form>
         ))}
       {error && <p className="text-label-sm text-status-changes">{error}</p>}
+      {capabilities.canManageTasks && editing.item && (
+        <TaskPanel key={editing.item.id} planId={planId} task={editing.item} staff={staff} activities={activities} defaultStaffId="" onClose={taskPanel.close} />
+      )}
     </section>
   )
 }

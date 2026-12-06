@@ -51,7 +51,7 @@ public class StaffTaskApiTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task ApprovedPlan_TaskCanBeTickedButNotAdded()
+    public async Task ApprovedPlan_TaskCanStillBeAddedTickedAndRemoved()
     {
         var (leader, planId, staffId, _) = await PlanAsync();
         var created = await leader.PostAsJsonAsync(Url(planId), new { text = "Pack the first aid kit", staffMemberId = staffId });
@@ -61,13 +61,13 @@ public class StaffTaskApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await komenda.PostAsync($"/api/workplans/{planId}/approve", null)).StatusCode);
 
         var tick = await leader.PatchAsJsonAsync($"{Url(planId)}/{taskId}/done", new { isDone = true });
-        var add = await leader.PostAsJsonAsync(Url(planId), new { text = "Too late", staffMemberId = staffId });
+        var add = await leader.PostAsJsonAsync(Url(planId), new { text = "Buy prizes", staffMemberId = staffId });
         var remove = await leader.DeleteAsync($"{Url(planId)}/{taskId}");
 
         Assert.Equal(HttpStatusCode.OK, tick.StatusCode);
         Assert.True((await tick.Content.ReadFromJsonAsync<TaskBody>(TestApi.Json))!.IsDone);
-        Assert.Equal(HttpStatusCode.Conflict, add.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, remove.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, add.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
     }
 
     [Fact]
