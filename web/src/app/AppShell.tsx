@@ -4,10 +4,14 @@ import { useTroops } from '../features/troop/api'
 import { useWorkPlans } from '../features/workplans/api'
 import { useAuth } from '../shared/auth/AuthContext'
 import { userRoleLabel } from '../shared/format/labels'
+import { Button } from '../shared/ui/Button'
+import { buttonClass } from '../shared/ui/buttonClass'
+import { Card } from '../shared/ui/Card'
+import { cx } from '../shared/ui/cx'
+import { ThemeToggle } from '../shared/ui/ThemeToggle'
 import { navigation } from './navigation'
 
-const iconButton =
-  'flex size-9 items-center justify-center rounded-md border border-dark-border text-dark-on-surface hover:bg-dark-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 export function AppShell() {
   const { session, signOut } = useAuth()
@@ -21,40 +25,41 @@ export function AppShell() {
   const changesCount = plans.filter((plan) => plan.status === 'ChangesRequest').length
 
   return (
-    <div className="flex min-h-svh flex-col bg-dark-surface text-dark-on-surface">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-dark-border bg-dark-surface-subtle px-6">
-        <Link to="/" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <div className="flex min-h-svh flex-col bg-surface text-on-surface">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-surface-subtle px-6">
+        <Link to="/" className={cx('rounded-md', focusRing)}>
           <AppLogo variant="icon" />
         </Link>
         <div className="flex items-center gap-2">
-          <span className="hidden text-body-md text-dark-on-surface-muted sm:inline">
+          <span className="hidden text-body-md text-on-surface-muted sm:inline">
             {session.email} · {roleLabel}
           </span>
-          <Link to="/ustawienia" aria-label="Ustawienia" className={iconButton}>
+          <ThemeToggle />
+          <Link to="/ustawienia" aria-label="Ustawienia" className={buttonClass('icon')}>
             <span className="material-symbols-outlined" aria-hidden="true">settings</span>
           </Link>
-          <button type="button" aria-label="Wyloguj się" onClick={signOut} className={iconButton}>
+          <Button variant="icon" aria-label="Wyloguj się" onClick={signOut}>
             <span className="material-symbols-outlined" aria-hidden="true">logout</span>
-          </button>
+          </Button>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-dark-border bg-dark-surface-subtle p-4 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-line bg-surface-subtle p-4 lg:flex">
           <div className="flex flex-col gap-5">
             {ownTroop ? (
               <Link
                 to={`/druzyna/${ownTroop.id}`}
-                className="flex items-center justify-between gap-2 rounded-md border border-dark-border bg-dark-surface-card px-3 py-2 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className={cx('flex items-center justify-between gap-2 rounded-md border border-line bg-surface-card px-3 py-2 hover:border-primary/40', focusRing)}
               >
                 <span className="flex flex-col">
                   <span className="text-label-lg leading-tight">{ownTroop.shortName}</span>
-                  <span className="text-label-sm text-dark-on-surface-muted">{roleLabel}</span>
+                  <span className="text-label-sm text-on-surface-muted">{roleLabel}</span>
                 </span>
-                <span className="material-symbols-outlined text-dark-on-surface-muted" aria-hidden="true">group</span>
+                <span className="material-symbols-outlined text-on-surface-muted" aria-hidden="true">group</span>
               </Link>
             ) : (
-              <p className="rounded-md border border-dark-border bg-dark-surface-card px-3 py-2 text-label-lg">{roleLabel}</p>
+              <Card className="px-3 py-2 text-label-lg">{roleLabel}</Card>
             )}
 
             <nav aria-label="Menu" className="flex flex-col gap-1">
@@ -62,13 +67,14 @@ export function AppShell() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end
                   className={({ isActive }) =>
-                    `flex items-center justify-between rounded-md border px-2.5 py-2 text-label-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    cx(
+                      'flex items-center justify-between rounded-md border px-2.5 py-2 text-label-lg',
+                      focusRing,
                       isActive
-                        ? 'border-primary/30 bg-primary/20 text-dark-on-surface'
-                        : 'border-transparent text-dark-on-surface-muted hover:bg-dark-surface-card hover:text-dark-on-surface'
-                    }`
+                        ? 'border-primary/30 bg-primary/15 text-on-surface'
+                        : 'border-transparent text-on-surface-muted hover:bg-surface-card hover:text-on-surface',
+                    )
                   }
                 >
                   <span className="flex items-center gap-2.5">
@@ -82,9 +88,9 @@ export function AppShell() {
           </div>
 
           {changesCount > 0 && (
-            <p className="rounded-md border border-dark-border bg-dark-surface-card p-3 text-label-sm text-dark-on-surface-muted">
-              Do poprawy: <span className="text-dark-on-surface tabular-nums">{changesCount}</span>
-            </p>
+            <Card className="p-3 text-label-sm text-on-surface-muted">
+              Do poprawy: <span className="text-on-surface tabular-nums">{changesCount}</span>
+            </Card>
           )}
         </aside>
 

@@ -1,9 +1,14 @@
-import { useSearchParams } from 'react-router'
+import type { ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { canCreatePlan } from '../../../shared/access/planAccess'
 import { ApiError } from '../../../shared/api/apiClient'
 import type { WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { Chip } from '../../../shared/ui/Chip'
+import { Input } from '../../../shared/ui/Input'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { useTroops } from '../../troop/api'
 import { useWorkPlanSummaries, useWorkPlans } from '../api'
@@ -22,18 +27,18 @@ function readStatus(value: string | null) {
 }
 
 function CoverageCell({ planName, summary }: { planName: string; summary: WorkPlanSummaryResponse | undefined }) {
-  if (!summary) return <span className="text-body-md text-dark-on-surface-muted">Ładowanie…</span>
-  if (summary.goalCount === 0) return <span className="text-body-md text-dark-on-surface-muted">Brak celów</span>
+  if (!summary) return <span className="text-body-md text-on-surface-muted">Ładowanie…</span>
+  if (summary.goalCount === 0) return <span className="text-body-md text-on-surface-muted">Brak celów</span>
 
   const percent = summary.coveredGoalPercent
   return (
     <div className="flex w-36 flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3 tabular-nums">
-        <span className="text-body-md text-dark-on-surface">
+        <span className="text-body-md text-on-surface">
           {summary.coveredGoalCount}
-          <span className="text-dark-on-surface-muted"> z {summary.goalCount} celów</span>
+          <span className="text-on-surface-muted"> z {summary.goalCount} celów</span>
         </span>
-        <span className="text-label-sm text-dark-on-surface-muted">{percent}%</span>
+        <span className="text-label-sm text-on-surface-muted">{percent}%</span>
       </div>
       <div
         role="progressbar"
@@ -41,14 +46,21 @@ function CoverageCell({ planName, summary }: { planName: string; summary: WorkPl
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-0.5 overflow-hidden bg-dark-border"
+        className="h-0.5 overflow-hidden bg-line"
       >
-        <div
-          className={percent === 100 ? 'h-full bg-status-approved' : 'h-full bg-dark-on-surface'}
-          style={{ width: `${percent}%` }}
-        />
+        <div className={percent === 100 ? 'h-full bg-status-approved' : 'h-full bg-on-surface'} style={{ width: `${percent}%` }} />
       </div>
     </div>
+  )
+}
+
+function MessageRow({ children }: { children: ReactNode }) {
+  return (
+    <tr>
+      <td colSpan={5} className="px-4 py-10 text-center text-body-md text-on-surface-muted">
+        {children}
+      </td>
+    </tr>
   )
 }
 
@@ -103,61 +115,45 @@ export function PlansPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-display-lg">Moje plany pracy</h1>
-          {troopFull !== '' && <p className="mt-1 text-body-md text-dark-on-surface-muted">{troopFull}</p>}
+          {troopFull !== '' && <p className="mt-1 text-body-md text-on-surface-muted">{troopFull}</p>}
         </div>
         {session && canCreatePlan(session.role) && (
-          <button
-            type="button"
-            disabled
-            title="Formularz planu jeszcze niepodłączony"
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-label-lg text-on-primary disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Button disabled title="Formularz planu jeszcze niepodłączony">
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Nowy plan pracy
-          </button>
+          </Button>
         )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 rounded-md bg-dark-surface-subtle p-1">
-          {statusFilters.map((item) => {
-            const count = item.id === null ? plans.length : plans.filter((plan) => plan.status === item.id).length
-            const active = filter === item.id
-            return (
-              <button
-                key={item.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => selectStatus(item.id)}
-                className={
-                  active
-                    ? 'inline-flex items-center gap-1.5 rounded-sm border border-dark-border bg-dark-surface px-2.5 py-1 text-label-sm text-dark-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-                    : 'inline-flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1 text-label-sm text-dark-on-surface-muted hover:text-dark-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-                }
-              >
-                {item.label}
-                <span className="font-mono text-mono-md tabular-nums">{count}</span>
-              </button>
-            )
-          })}
+        <div className="flex flex-wrap gap-1 rounded-md bg-surface-subtle p-1">
+          {statusFilters.map((item) => (
+            <Chip
+              key={item.label}
+              label={item.label}
+              count={item.id === null ? plans.length : plans.filter((plan) => plan.status === item.id).length}
+              active={filter === item.id}
+              onClick={() => selectStatus(item.id)}
+            />
+          ))}
         </div>
-        <label htmlFor="plan-query" className="sr-only">
-          Filtruj po nazwie
-        </label>
-        <input
-          id="plan-query"
-          type="search"
-          value={query}
-          onChange={(event) => changeQuery(event.target.value)}
-          placeholder="Filtruj po nazwie"
-          className="w-full rounded-md border border-dark-border bg-dark-surface-card px-3 py-1.5 text-body-md outline-none placeholder:text-dark-on-surface-muted focus:border-primary sm:w-64"
-        />
+        <div className="w-full sm:w-64">
+          <Input
+            id="plan-query"
+            label="Filtruj po nazwie"
+            hideLabel
+            type="search"
+            value={query}
+            onChange={(event) => changeQuery(event.target.value)}
+            placeholder="Filtruj po nazwie"
+          />
+        </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-dark-border bg-dark-surface-card">
+      <Card className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-dark-border bg-dark-surface-subtle text-label-sm text-dark-on-surface-muted">
+            <tr className="border-b border-line bg-surface-subtle text-label-sm text-on-surface-muted">
               <th className="px-4 py-2.5 font-medium">Plan wyjazdu</th>
               <th className="px-4 py-2.5 font-medium">Forma i miejsce</th>
               <th className="px-4 py-2.5 font-medium">Termin</th>
@@ -166,52 +162,41 @@ export function PlansPage() {
             </tr>
           </thead>
           <tbody>
-            {plansQuery.isPending && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-body-md text-dark-on-surface-muted">
-                  Ładowanie planów…
-                </td>
-              </tr>
-            )}
+            {plansQuery.isPending && <MessageRow>Ładowanie planów…</MessageRow>}
             {plansQuery.isError && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center">
-                  <p className="text-body-md text-dark-on-surface">Nie udało się pobrać planów.</p>
-                  {loadError !== '' && <p className="mt-1 text-label-sm text-dark-on-surface-muted">{loadError}</p>}
-                  <button
-                    type="button"
-                    onClick={() => void plansQuery.refetch()}
-                    className="mt-3 rounded-md border border-dark-border px-3 py-1.5 text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted"
-                  >
-                    Spróbuj ponownie
-                  </button>
-                </td>
-              </tr>
+              <MessageRow>
+                <p className="text-on-surface">Nie udało się pobrać planów.</p>
+                {loadError !== '' && <p className="mt-1 text-label-sm">{loadError}</p>}
+                <Button variant="secondary" className="mt-3" onClick={() => void plansQuery.refetch()}>
+                  Spróbuj ponownie
+                </Button>
+              </MessageRow>
             )}
             {plansQuery.isSuccess && visible.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-body-md text-dark-on-surface-muted">
-                  {plans.length === 0 ? 'Nie ma jeszcze żadnego planu pracy.' : 'Żaden plan nie pasuje do filtra.'}
-                </td>
-              </tr>
+              <MessageRow>{plans.length === 0 ? 'Nie ma jeszcze żadnego planu pracy.' : 'Żaden plan nie pasuje do filtra.'}</MessageRow>
             )}
             {visible.map((plan) => {
               const summary = summaryById.get(plan.id)
               const troopName = troopById.get(plan.troopId)?.shortName ?? 'Drużyna'
               return (
-                <tr key={plan.id} className="border-b border-dark-border last:border-b-0">
+                <tr key={plan.id} className="border-b border-line last:border-b-0 hover:bg-surface-subtle">
                   <td className="px-4 py-3.5">
-                    <span className="block text-label-lg">{plan.name}</span>
-                    <span className="text-label-sm text-dark-on-surface-muted">
+                    <Link
+                      to={`/plany/${plan.id}`}
+                      className="block text-label-lg text-on-surface underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      {plan.name}
+                    </Link>
+                    <span className="text-label-sm text-on-surface-muted">
                       {troopName}
                       {summary && ` · zajęcia: ${summary.activityCount}`}
                     </span>
                   </td>
                   <td className="px-4 py-3.5 text-body-md">
                     {tripTypeLabel[plan.tripType]}
-                    {plan.location && <span className="text-dark-on-surface-muted"> · {plan.location}</span>}
+                    {plan.location && <span className="text-on-surface-muted"> · {plan.location}</span>}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-body-md text-dark-on-surface-muted tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-body-md text-on-surface-muted tabular-nums">
                     {formatDateRange(plan.startDate, plan.endDate)}
                   </td>
                   <td className="px-4 py-3.5">
@@ -225,7 +210,7 @@ export function PlansPage() {
             })}
           </tbody>
         </table>
-      </div>
+      </Card>
     </>
   )
 }

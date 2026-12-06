@@ -1,11 +1,29 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import type { WorkPlanResponse, WorkPlanSummaryResponse } from '../../shared/api/types'
+import type { ActivityResponse, WorkPlanResponse, WorkPlanSummaryResponse } from '../../shared/api/types'
 import { useApi } from '../../shared/auth/useApi'
 
 export const workPlanKeys = {
   all: () => ['workplans'],
   list: () => ['workplans', 'list'],
+  detail: (id: number) => ['workplans', id, 'detail'],
   summary: (id: number) => ['workplans', id, 'summary'],
+  activities: (id: number) => ['workplans', id, 'activities'],
+}
+
+export function useWorkPlan(id: number) {
+  const api = useApi()
+  return useQuery({
+    queryKey: workPlanKeys.detail(id),
+    queryFn: () => api<WorkPlanResponse>(`/api/workplans/${id}`),
+  })
+}
+
+export function useActivities(planId: number) {
+  const api = useApi()
+  return useQuery({
+    queryKey: workPlanKeys.activities(planId),
+    queryFn: () => api<ActivityResponse[]>(`/api/workplans/${planId}/activities`),
+  })
 }
 
 export function useWorkPlans() {

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { LoginPage } from '../features/auth/pages/LoginPage'
+import { PlanEditorPage } from '../features/workplans/pages/PlanEditorPage'
 import { PlansPage } from '../features/workplans/pages/PlansPage'
 import { RequireAuth } from '../shared/auth/RequireAuth'
 import { AppShell } from './AppShell'
@@ -13,7 +14,10 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AppShell />,
-        children: [{ index: true, element: <PlansPage /> }],
+        children: [
+          { index: true, element: <PlansPage /> },
+          { path: 'plany/:id', element: <PlanEditorPage /> },
+        ],
       },
     ],
   },

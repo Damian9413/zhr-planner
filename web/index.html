@@ -17,6 +17,14 @@
     />
   </head>
   <body>
+    <script>
+      // set the theme before the first paint so the page does not flash
+      try {
+        var saved = localStorage.getItem('zhrplanner.theme')
+        var light = saved ? saved === 'light' : matchMedia('(prefers-color-scheme: light)').matches
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+      } catch (error) {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
