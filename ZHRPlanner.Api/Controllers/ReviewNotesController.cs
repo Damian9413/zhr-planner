@@ -61,7 +61,7 @@ public class ReviewNotesController : ControllerBase
 
         var user = CurrentUser.From(User);
         if (!ReviewNoteRules.CanAdd(user.Role, plan.Status))
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted");
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted or sent back for changes");
 
         var note = await _notes.AddToActivityAsync(workPlanId, activityId, user.Id, request.Text);
         if (note is null)
@@ -84,7 +84,7 @@ public class ReviewNotesController : ControllerBase
 
         var user = CurrentUser.From(User);
         if (!ReviewNoteRules.CanAdd(user.Role, plan.Status))
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted");
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted or sent back for changes");
 
         if (request.Date is { } date && !ScheduleRules.InsideTrip(date, plan.StartDate, plan.EndDate))
         {

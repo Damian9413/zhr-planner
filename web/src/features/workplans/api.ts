@@ -17,6 +17,18 @@ export const workPlanKeys = {
   detail: (id: number) => ['workplans', id, 'detail'],
   summary: (id: number) => ['workplans', id, 'summary'],
   activities: (id: number) => ['workplans', id, 'activities'],
+  goals: (id: number) => ['workplans', id, 'goals'],
+  coverage: (id: number) => ['workplans', id, 'coverage'],
+  patrols: (id: number) => ['workplans', id, 'patrols'],
+  activityGoals: (id: number, activityId: number) => ['workplans', id, 'activities', activityId, 'goals'],
+}
+
+export function useWorkPlanSummary(id: number) {
+  const api = useApi()
+  return useQuery({
+    queryKey: workPlanKeys.summary(id),
+    queryFn: () => api<WorkPlanSummaryResponse>(`/api/workplans/${id}/summary`),
+  })
 }
 
 export function useWorkPlan(id: number, enabled = true) {

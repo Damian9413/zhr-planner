@@ -6,6 +6,40 @@ export type TripType = 'WinterCamp' | 'ScoutCamp' | 'JuniorScoutCamp' | 'Weekend
 
 export type ScheduleBlock = 'First' | 'Second' | 'Evening'
 
+export type GoalCategory = 'Scouting' | 'Methodological' | 'Staff'
+
+export type GoalRequest = {
+  name: string
+  category: GoalCategory
+  description: string | null
+}
+
+export type GoalResponse = GoalRequest & {
+  id: number
+  workPlanId: number
+}
+
+export type GoalCoverageResponse = {
+  goalId: number
+  name: string
+  category: GoalCategory
+  weightSum: number
+  percent: number
+  isCovered: boolean
+}
+
+export type ActivityGoalListItem = {
+  goalId: number
+  name: string
+  weight: number
+}
+
+export type PatrolRequest = {
+  name: string
+  memberCount: number
+  notes: string | null
+}
+
 export type ActivityResponse = {
   id: number
   name: string

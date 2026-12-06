@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
-import type { ActivityResponse, ScheduleBlock } from '../../../shared/api/types'
+import type { ActivityResponse, ReviewNoteResponse, ScheduleBlock } from '../../../shared/api/types'
 import { formatDay, formatTime, notesCountLabel, scheduleBlockLabel } from '../../../shared/format/labels'
 import { Card } from '../../../shared/ui/Card'
 import { cx } from '../../../shared/ui/cx'
-import { cellLabel, type NoteTarget } from '../../reviews/notes'
+import { AddressForm } from '../../reviews/components/AddressForm'
+import { cellLabel, noteAnchorLabel, type NoteTarget } from '../../reviews/notes'
 import { activitiesInCell, cellKey, scheduleBlocks, tripDays } from '../schedule'
 
 type ScheduleGridProps = {
@@ -11,8 +13,9 @@ type ScheduleGridProps = {
   startDate: string
   endDate: string
   activities: ActivityResponse[]
-  openNotesByCell: Map<string, number>
+  openNotesByCell: Map<string, ReviewNoteResponse[]>
   canAddNote: boolean
+  canAddressNote: boolean
   canEdit: boolean
   target: NoteTarget
   focusedCell: string | null
@@ -64,8 +67,24 @@ function ActivityCard({ activity, selected, editTo, onSelect }: ActivityCardProp
   )
 }
 
+// open notes of one cell, read in place and answered by the leader
+function CellNotes({ planId, notes, canAddress }: { planId: number; notes: ReviewNoteResponse[]; canAddress: boolean }) {
+  return (
+    <ul className="flex flex-col gap-2 rounded-sm border border-status-changes/40 bg-status-changes/5 p-2">
+      {notes.map((note) => (
+        <li key={note.id} className="flex flex-col gap-1.5">
+          {note.activityName && <span className="text-label-sm text-on-surface-muted">{noteAnchorLabel(note)}</span>}
+          <p className="whitespace-pre-line text-body-md text-on-surface">{note.text}</p>
+          {canAddress && <AddressForm planId={planId} noteId={note.id} />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ScheduleGrid(props: ScheduleGridProps) {
   const days = tripDays(props.startDate, props.endDate)
+  const [openCell, setOpenCell] = useState<string | null>(null)
 
   return (
     <Card className="min-w-0 flex-1 overflow-x-auto">
@@ -83,7 +102,8 @@ export function ScheduleGrid(props: ScheduleGridProps) {
             {scheduleBlocks.map((block: ScheduleBlock) => {
               const key = cellKey(date, block)
               const { continuing, starting } = activitiesInCell(props.activities, date, block)
-              const openNotes = props.openNotesByCell.get(key) ?? 0
+              const cellNotes = props.openNotesByCell.get(key) ?? []
+              const notesOpen = openCell === key && cellNotes.length > 0
               const selected = props.target.kind === 'cell' && props.target.date === date && props.target.block === block
               const focused = props.focusedCell === key
               return (
@@ -97,11 +117,16 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                   )}
                 >
                   <div className="flex min-h-5 items-center justify-between gap-1">
-                    {openNotes > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-label-sm text-status-changes">
+                    {cellNotes.length > 0 ? (
+                      <button
+                        type="button"
+                        aria-expanded={notesOpen}
+                        onClick={() => setOpenCell(notesOpen ? null : key)}
+                        className={cx('inline-flex items-center gap-1 rounded-sm text-label-sm text-status-changes hover:underline', focusRing)}
+                      >
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">chat_bubble</span>
-                        {notesCountLabel(openNotes)}
-                      </span>
+                        {notesOpen ? 'Zwiń uwagi' : notesCountLabel(cellNotes.length)}
+                      </button>
                     ) : (
                       <span />
                     )}
@@ -126,6 +151,8 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                       </Link>
                     )}
                   </div>
+
+                  {notesOpen && <CellNotes planId={props.planId} notes={cellNotes} canAddress={props.canAddressNote} />}
 
                   {continuing.map((activity) => (
                     <p key={activity.id} className="rounded-sm border border-dashed border-line px-2.5 py-1.5 text-label-sm text-on-surface-muted">

@@ -25,7 +25,13 @@ const texts: Record<StatusAction, { button: string; title: string; body: string 
 }
 
 // buttons come only from planCapabilities, the backend still checks the move
-export function StatusActions({ planId, capabilities }: { planId: number; capabilities: PlanCapabilities }) {
+type StatusActionsProps = {
+  planId: number
+  capabilities: PlanCapabilities
+  uncoveredGoals: number
+}
+
+export function StatusActions({ planId, capabilities, uncoveredGoals }: StatusActionsProps) {
   const change = useChangeStatus(planId)
   const [action, setAction] = useState<StatusAction | null>(null)
   const [comment, setComment] = useState('')
@@ -64,6 +70,12 @@ export function StatusActions({ planId, capabilities }: { planId: number; capabi
         onConfirm={() => action && change.mutate({ action, reviewComment: comment }, { onSuccess: close })}
       >
         {action && <p className="text-body-md text-on-surface-muted">{texts[action].body}</p>}
+        {action === 'submit' && uncoveredGoals > 0 && (
+          // only a warning, the api allows sending with uncovered goals
+          <p className="rounded-md border border-status-changes/40 bg-status-changes/10 px-3 py-2 text-body-md text-on-surface">
+            Niepokryte cele: {uncoveredGoals}. Możesz wysłać plan, ale komenda to zobaczy w raporcie pokrycia.
+          </p>
+        )}
         {action === 'request-changes' && (
           <Textarea
             id="review-comment"
