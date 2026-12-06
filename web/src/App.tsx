@@ -1,13 +1,11 @@
-import { useState } from 'react'
-import { LoginPage } from './features/auth/pages/LoginPage'
-import { PlansPage } from './features/workplans/pages/PlansPage'
+import { RouterProvider } from 'react-router'
+import { router } from './app/router'
+import { AuthProvider } from './shared/auth/AuthProvider'
 
 export default function App() {
-  const [token, setToken] = useState<string | null>(null)
-
-  if (token) {
-    return <PlansPage onLogout={() => setToken(null)} />
-  }
-
-  return <LoginPage onLogin={setToken} />
+  return (
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  )
 }

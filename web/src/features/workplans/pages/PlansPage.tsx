@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { AppLogo } from '../../../components/AppLogo'
+import { useAuth } from '../../../shared/auth/AuthContext'
 
 const troopShort = '1 HDH Ogień'
 const troopFull = '1 Hrubieszowska Drużyna Harcerzy Ogień'
@@ -85,18 +86,11 @@ const statusLabel: Record<PlanStatus, string> = {
   approved: 'Zatwierdzony',
 }
 
-const statusClass: Record<PlanStatus, string> = {
-  draft: 'bg-zinc-800 text-zinc-300 border-zinc-700',
-  submitted: 'bg-blue-950/60 text-blue-300 border-blue-800/40',
-  changes: 'bg-orange-950/60 text-orange-300 border-orange-800/40',
-  approved: 'bg-emerald-950/60 text-emerald-300 border-emerald-800/40',
-}
-
-const barClass: Record<PlanStatus, string> = {
-  draft: 'bg-primary',
-  submitted: 'bg-primary',
-  changes: 'bg-orange-400',
-  approved: 'bg-emerald-500',
+const statusMark: Record<PlanStatus, string> = {
+  draft: 'bg-status-draft',
+  submitted: 'bg-status-review',
+  changes: 'bg-status-changes',
+  approved: 'bg-status-approved',
 }
 
 type Panel = 'settings' | 'troop' | null
@@ -121,7 +115,8 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   )
 }
 
-export function PlansPage({ onLogout }: { onLogout: () => void }) {
+export function PlansPage() {
+  const { session, signOut } = useAuth()
   const [filter, setFilter] = useState<'all' | PlanStatus>('all')
   const [query, setQuery] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
@@ -167,7 +162,7 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
         <AppLogo />
         <div className="flex items-center gap-2">
           <span className="hidden text-body-md text-dark-on-surface-muted sm:inline">
-            druzynowy@example.com · Drużynowy
+            {session?.email}
           </span>
           <button
             type="button"
@@ -180,7 +175,7 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
           <button
             type="button"
             aria-label="Wyloguj się"
-            onClick={onLogout}
+            onClick={signOut}
             className="flex size-9 items-center justify-center rounded-md border border-dark-border text-dark-on-surface hover:bg-dark-surface-card"
           >
             <span className="material-symbols-outlined">logout</span>
@@ -241,7 +236,7 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1 rounded-md bg-dark-surface-subtle p-1">
               {filters.map((item) => {
                 const count =
                   item.id === 'all' ? plans.length : plans.filter((plan) => plan.status === item.id).length
@@ -250,14 +245,16 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
                   <button
                     key={item.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setFilter(item.id)}
                     className={
                       active
-                        ? 'rounded-md bg-dark-on-surface px-3 py-1.5 text-label-sm text-dark-surface'
-                        : 'rounded-md border border-dark-border bg-dark-surface-card px-3 py-1.5 text-label-sm text-dark-on-surface-muted'
+                        ? 'inline-flex items-center gap-1.5 rounded-sm border border-dark-border bg-dark-surface px-2.5 py-1 text-label-sm text-dark-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+                        : 'inline-flex items-center gap-1.5 rounded-sm border border-transparent px-2.5 py-1 text-label-sm text-dark-on-surface-muted hover:text-dark-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
                     }
                   >
-                    {item.label} ({count})
+                    {item.label}
+                    <span className="font-mono text-mono-md tabular-nums">{count}</span>
                   </button>
                 )
               })}
@@ -293,22 +290,32 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
                       <td className="px-4 py-3.5 text-body-md">{plan.form}</td>
                       <td className="px-4 py-3.5 font-mono text-mono-md text-dark-on-surface-muted">{plan.dates}</td>
                       <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex w-24 gap-0.5">
-                            {Array.from({ length: plan.total }, (_, index) => (
-                              <span
-                                key={index}
-                                className={`h-1.5 flex-1 rounded-sm ${index < plan.covered ? barClass[plan.status] : 'bg-dark-border'}`}
-                              />
-                            ))}
+                        <div className="flex w-36 flex-col gap-1.5">
+                          <div className="flex items-baseline justify-between gap-3 tabular-nums">
+                            <span className="text-body-md text-dark-on-surface">
+                              {plan.covered}
+                              <span className="text-dark-on-surface-muted"> z {plan.total} celów</span>
+                            </span>
+                            <span className="text-label-sm text-dark-on-surface-muted">{percent}%</span>
                           </div>
-                          <span className="font-mono text-mono-md">
-                            {plan.covered}/{plan.total} · {percent}%
-                          </span>
+                          <div
+                            role="progressbar"
+                            aria-label={`Pokrycie celów: ${plan.name}`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={percent}
+                            className="h-0.5 overflow-hidden bg-dark-border"
+                          >
+                            <div
+                              className={percent === 100 ? 'h-full bg-status-approved' : 'h-full bg-dark-on-surface'}
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className={`rounded-full border px-2.5 py-0.5 text-label-sm ${statusClass[plan.status]}`}>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-dark-border bg-dark-surface px-2 py-1 text-label-sm text-dark-on-surface">
+                          <span className={`size-1.5 shrink-0 rounded-[2px] ${statusMark[plan.status]}`} aria-hidden="true" />
                           {statusLabel[plan.status]}
                         </span>
                       </td>
@@ -356,7 +363,7 @@ export function PlansPage({ onLogout }: { onLogout: () => void }) {
                 Powtórz nowe hasło
                 <input name="again" type="password" className="rounded-md border border-dark-border bg-dark-surface px-3 py-2 text-body-md text-dark-on-surface" />
               </label>
-              {passwordError !== '' && <p className="text-label-sm text-orange-300">{passwordError}</p>}
+              {passwordError !== '' && <p className="text-label-sm text-status-changes">{passwordError}</p>}
               <p className="text-label-sm text-dark-on-surface-muted">Hasła jeszcze nie zapisujemy w bazie.</p>
               <button type="submit" className="rounded-md bg-primary px-4 py-2 text-label-lg text-on-primary">
                 Zapisz

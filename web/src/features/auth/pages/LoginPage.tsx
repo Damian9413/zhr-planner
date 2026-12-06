@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 import { AppLogo } from '../../../components/AppLogo'
 import { ApiError, apiClient } from '../../../shared/api/apiClient'
+import type { LoginResponse } from '../../../shared/api/types'
+import { useAuth } from '../../../shared/auth/AuthContext'
 
-type LoginPageProps = {
-  onLogin: (token: string) => void
-}
-
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage() {
+  const { session, signIn: saveLogin } = useAuth()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -17,11 +18,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     setError('')
     setPending(true)
     try {
-      const result = await apiClient<{ token: string }>('/api/auth/login', {
+      const result = await apiClient<LoginResponse>('/api/auth/login', {
         method: 'POST',
         body: { email: nextEmail, password: nextPassword },
       })
-      onLogin(result.token)
+      saveLogin(result, nextEmail.trim().toLowerCase())
+      navigate('/', { replace: true })
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setError('Nieprawidłowy e-mail lub hasło.')
@@ -37,6 +39,8 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     event.preventDefault()
     void signIn(email, password)
   }
+
+  if (session) return <Navigate to="/" replace />
 
   return (
     <div className="grid min-h-svh grid-cols-1 bg-dark-surface font-body text-dark-on-surface lg:grid-cols-12">
