@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace ZHRPlanner.Api.IntegrationTests;
 
-public record StaffBody(int Id, string Name, string Role);
+public record StaffBody(int Id, string Name, string Role, string Color);
 public record StepBody(int Order, string Text, int? ResponsibleStaffId);
 public record ActivityWithStaffBody(int Id, int? ResponsibleStaffId, string? ResponsiblePerson, List<StepBody> Steps);
 
@@ -27,7 +27,7 @@ public class StaffApiTests(ApiFactory factory)
 
     private static async Task<int> AddStaffAsync(HttpClient leader, int planId, string name, string role)
     {
-        var response = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name, role });
+        var response = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name, role, color = "Green" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<StaffBody>(TestApi.Json))!.Id;
     }
@@ -80,13 +80,27 @@ public class StaffApiTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Staff_KeepsItsColor_AndNeedsOne()
+    {
+        var leader = await TestApi.LeaderAsync(factory);
+        var planId = await TestApi.CreatePlanAsync(leader, Day1, Day1.AddDays(3));
+
+        var created = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name = "Ola", role = "Obozny", color = "Violet" });
+        var withoutColor = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name = "Ewa", role = "Obozny" });
+
+        Assert.Equal("Violet", (await created.Content.ReadFromJsonAsync<StaffBody>(TestApi.Json))!.Color);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutColor.StatusCode);
+        Assert.Contains("Color", await TestApi.ErrorKeysAsync(withoutColor));
+    }
+
+    [Fact]
     public async Task Staff_DuplicateName_Returns409()
     {
         var leader = await TestApi.LeaderAsync(factory);
         var planId = await TestApi.CreatePlanAsync(leader, Day1, Day1.AddDays(3));
         await AddStaffAsync(leader, planId, "Jan Komendant", "Komendant");
 
-        var response = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name = "Jan Komendant", role = "Obozny" });
+        var response = await leader.PostAsJsonAsync($"/api/workplans/{planId}/staff", new { name = "Jan Komendant", role = "Obozny", color = "Blue" });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }

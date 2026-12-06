@@ -437,7 +437,8 @@ Content-Type: application/json
 
 {
   "name": "Anna Nowak",
-  "role": "Komendant"
+  "role": "Komendant",
+  "color": "Red"
 }
 
 ### oboźny w kadrze planu 1 → 201
@@ -448,7 +449,8 @@ Content-Type: application/json
 
 {
   "name": "Ola Wiśniewska",
-  "role": "Obozny"
+  "role": "Obozny",
+  "color": "Teal"
 }
 
 ### ta sama osoba drugi raz → 409
@@ -458,10 +460,11 @@ Content-Type: application/json
 
 {
   "name": "Anna Nowak",
-  "role": "Metodyczny"
+  "role": "Metodyczny",
+  "color": "Blue"
 }
 
-### kadra bez roli → 400 na Role
+### kadra bez roli i koloru → 400 na Role i Color
 POST {{host}}/api/workplans/1/staff
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
@@ -515,7 +518,8 @@ Content-Type: application/json
 
 {
   "name": "Ola Wiśniewska",
-  "role": "Metodyczny"
+  "role": "Metodyczny",
+  "color": "Violet"
 }
 
 ### plik PDF do zajęć 1 → 201 (plik leży obok jako sample.pdf)
@@ -564,6 +568,133 @@ Authorization: Bearer {{loginKomenda.response.body.$.token}}
 
 ### usuń załącznik 1 → 204
 DELETE {{host}}/api/workplans/1/activities/1/attachments/1
+Authorization: Bearer {{login.response.body.$.token}}
+
+### notatka planu 1 → 201
+# @name noteMenu
+POST {{host}}/api/workplans/1/materials
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "kind": "Note",
+  "title": "Jadłospis",
+  "text": "Piątek: zupa pomidorowa"
+}
+
+### link do regulaminu → 201
+POST {{host}}/api/workplans/1/materials
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "kind": "Link",
+  "title": "Regulamin ZHR",
+  "url": "https://zhr.pl"
+}
+
+### link z javascript: → 400 na Url
+POST {{host}}/api/workplans/1/materials
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "kind": "Link",
+  "title": "Zły link",
+  "url": "javascript:alert(1)"
+}
+
+### plik PDF do notatek planu 1 → 201
+POST {{host}}/api/workplans/1/materials/files
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=zhr
+
+--zhr
+Content-Disposition: form-data; name="title"
+
+Mapa obozu
+--zhr
+Content-Disposition: form-data; name="file"; filename="mapa.pdf"
+Content-Type: application/pdf
+
+< ./sample.pdf
+--zhr--
+
+### notatki planu 1 jako komenda → 200
+GET {{host}}/api/workplans/1/materials
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### zmiana notatki → 200
+PUT {{host}}/api/workplans/1/materials/{{noteMenu.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "kind": "Note",
+  "title": "Jadłospis",
+  "text": "Piątek: zupa pomidorowa\nSobota: grochówka"
+}
+
+### notatka nie może stać się linkiem → 400 na Kind
+PUT {{host}}/api/workplans/1/materials/{{noteMenu.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "kind": "Link",
+  "title": "Jadłospis",
+  "url": "https://zhr.pl"
+}
+
+### usuń notatkę → 204
+DELETE {{host}}/api/workplans/1/materials/{{noteMenu.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### zadanie dla Anny do zajęć 1 → 201
+# @name taskMaps
+POST {{host}}/api/workplans/1/tasks
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Przygotować mapy do gry",
+  "staffMemberId": {{staffAnna.response.body.$.id}},
+  "activityId": 1
+}
+
+### zadanie bez osoby → 400 na StaffMemberId
+POST {{host}}/api/workplans/1/tasks
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Nikt tego nie zrobi"
+}
+
+### zadania planu 1 jako komenda → 200
+GET {{host}}/api/workplans/1/tasks
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### odhacz zadanie → 200 (działa też po zatwierdzeniu planu)
+PATCH {{host}}/api/workplans/1/tasks/{{taskMaps.response.body.$.id}}/done
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isDone": true
+}
+
+### komenda nie odhacza → 403
+PATCH {{host}}/api/workplans/1/tasks/{{taskMaps.response.body.$.id}}/done
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isDone": false
+}
+
+### usuń zadanie → 204 (po wysłaniu planu 409)
+DELETE {{host}}/api/workplans/1/tasks/{{taskMaps.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
 ### usuń Olę z kadry, punkty zostają bez osoby → 204
@@ -751,13 +882,35 @@ Content-Type: application/json
 GET {{host}}/api/workplans/1/reviews
 Authorization: Bearer {{login.response.body.$.token}}
 
-### oznacz uwagę 1 jako poprawioną → 200
-PATCH {{host}}/api/workplans/1/notes/1/addressed
+### odpowiedź na uwagę 1, uwaga zostaje otwarta → 200 isAddressed false
+PUT {{host}}/api/workplans/1/notes/1/reply
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "addressedNote": "Dodałem osobę przy ognisku"
+  "reply": "Dodam drugą osobę przy ognisku"
+}
+
+### komenda nie odpowiada za drużynowego → 403
+PUT {{host}}/api/workplans/1/notes/1/reply
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reply": "To nie moja odpowiedź"
+}
+
+### zamknij uwagę 1 bez tekstu, odpowiedź zostaje → 200 isAddressed true
+PATCH {{host}}/api/workplans/1/notes/1/addressed
+Authorization: Bearer {{login.response.body.$.token}}
+
+### odpowiedź na zamkniętą uwagę → 409
+PUT {{host}}/api/workplans/1/notes/1/reply
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reply": "Za późno"
 }
 
 ### zatwierdź z poprawek bez ponownego wysłania → 409

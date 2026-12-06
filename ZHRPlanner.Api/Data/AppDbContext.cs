@@ -22,6 +22,8 @@ public class AppDbContext : DbContext
     public DbSet<StaffMember> StaffMembers { get; set; } = null!;
     public DbSet<ActivityStep> ActivitySteps { get; set; } = null!;
     public DbSet<ActivityAttachment> ActivityAttachments { get; set; } = null!;
+    public DbSet<PlanMaterial> PlanMaterials { get; set; } = null!;
+    public DbSet<StaffTask> StaffTasks { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -174,6 +176,11 @@ public class AppDbContext : DbContext
             .HasConversion<string>()
             .HasMaxLength(20);
 
+        modelBuilder.Entity<StaffMember>()
+            .Property(s => s.Color)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
         // the same name cannot repeat in one plan staff
         modelBuilder.Entity<StaffMember>()
             .HasIndex(s => new { s.WorkPlanId, s.Name })
@@ -194,6 +201,54 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.ActivityId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<StaffTask>()
+            .Property(t => t.Text)
+            .HasMaxLength(300);
+
+        // a task goes away with its person and stays when its activity is deleted
+        modelBuilder.Entity<StaffTask>()
+            .HasOne(t => t.StaffMember)
+            .WithMany()
+            .HasForeignKey(t => t.StaffMemberId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<StaffTask>()
+            .HasOne(t => t.Activity)
+            .WithMany()
+            .HasForeignKey(t => t.ActivityId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.Kind)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.Title)
+            .HasMaxLength(200);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.Text)
+            .HasMaxLength(4000);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.Url)
+            .HasMaxLength(1000);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.FileName)
+            .HasMaxLength(AttachmentRules.MaxNameLength);
+
+        modelBuilder.Entity<PlanMaterial>()
+            .Property(m => m.ContentType)
+            .HasMaxLength(50);
+
+        // each kind must have its own field filled
+        modelBuilder.Entity<PlanMaterial>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_PlanMaterials_KindFields",
+                "(\"Kind\" = 'Note' AND \"Text\" IS NOT NULL) OR (\"Kind\" = 'Link' AND \"Url\" IS NOT NULL) OR (\"Kind\" = 'File' AND \"Content\" IS NOT NULL)"));
 
         modelBuilder.Entity<ActivityStep>()
             .ToTable(t => t.HasCheckConstraint(

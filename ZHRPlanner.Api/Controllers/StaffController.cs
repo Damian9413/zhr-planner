@@ -60,6 +60,7 @@ public class StaffController : ControllerBase
         {
             Name = request.Name,
             Role = request.Role!.Value,
+            Color = request.Color!.Value,
             WorkPlanId = workPlanId
         };
         _context.StaffMembers.Add(member);
@@ -85,6 +86,7 @@ public class StaffController : ControllerBase
 
         member.Name = request.Name;
         member.Role = request.Role!.Value;
+        member.Color = request.Color!.Value;
         await _context.SaveChangesAsync();
 
         return Ok(member.ToResponse());

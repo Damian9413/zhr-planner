@@ -15,9 +15,6 @@ namespace ZHRPlanner.Api.Controllers;
 [Route("api/workplans/{workPlanId:int}/activities/{activityId:int}/attachments")]
 public class AttachmentsController : ControllerBase
 {
-    // room for the multipart headers on top of the file
-    private const int MaxRequestBytes = AttachmentRules.MaxBytes + 64 * 1024;
-
     private readonly AppDbContext _context;
     private readonly PlanAccess _access;
 
@@ -58,8 +55,8 @@ public class AttachmentsController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Druzynowy)]
-    [RequestSizeLimit(MaxRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
+    [RequestSizeLimit(UploadedFiles.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadedFiles.MaxRequestBytes)]
     public async Task<ActionResult<AttachmentResponse>> Upload(int workPlanId, int activityId, IFormFile file)
     {
         var denied = await _access.Writing(User, workPlanId);
@@ -67,18 +64,17 @@ public class AttachmentsController : ControllerBase
         if (!await ActivityOnPlanAsync(workPlanId, activityId)) return NotFound();
 
         var fileName = AttachmentRules.CleanName(file.FileName);
-        if (!AttachmentRules.HasPdfName(fileName) || fileName.Length > AttachmentRules.MaxNameLength)
-            return FileProblem($"Send a pdf file with a name up to {AttachmentRules.MaxNameLength} characters.");
-        if (!AttachmentRules.FitsSize(file.Length))
-            return FileProblem($"The file must have up to {AttachmentRules.MaxBytes / 1024 / 1024} MB.");
+        var problem = UploadedFiles.NameOrSizeProblem(fileName, file.Length);
+        if (problem is not null)
+            return FileProblem(problem);
+        if (!AttachmentRules.HasPdfName(fileName))
+            return FileProblem("Send a pdf file.");
 
         var attachedCount = await _context.ActivityAttachments.CountAsync(a => a.ActivityId == activityId);
         if (!AttachmentRules.HasRoom(attachedCount))
             return FileProblem($"An activity can have up to {AttachmentRules.MaxPerActivity} files.");
 
-        using var memory = new MemoryStream();
-        await file.CopyToAsync(memory);
-        var content = memory.ToArray();
+        var content = await UploadedFiles.ReadAsync(file);
         if (!AttachmentRules.LooksLikePdf(content))
             return FileProblem("The file is not a pdf.");
 
