@@ -19,7 +19,7 @@ export function cellKey(date: string, block: ScheduleBlock) {
 }
 
 // date first then the block order of the day, like ScheduleCell in the api
-function compareCell(dateA: string, blockA: ScheduleBlock, dateB: string, blockB: ScheduleBlock) {
+export function compareCell(dateA: string, blockA: ScheduleBlock, dateB: string, blockB: ScheduleBlock) {
   if (dateA !== dateB) return dateA < dateB ? -1 : 1
   return scheduleBlocks.indexOf(blockA) - scheduleBlocks.indexOf(blockB)
 }
