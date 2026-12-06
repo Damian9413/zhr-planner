@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-type ApiOptions = {
+export type ApiOptions = {
   method?: string
   body?: unknown
   token?: string | null

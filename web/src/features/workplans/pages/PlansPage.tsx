@@ -1,9 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { AppLogo } from '../../../components/AppLogo'
+import { canCreatePlan } from '../../../shared/access/planAccess'
+import { ApiError } from '../../../shared/api/apiClient'
+import type { WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
-
-const troopShort = '1 HDH Ogień'
-const troopFull = '1 Hrubieszowska Drużyna Harcerzy Ogień'
+import { formatDateRange, tripTypeLabel, userRoleLabel, workPlanStatusLabel } from '../../../shared/format/labels'
+import { useTroops } from '../../troop/api'
+import { useWorkPlanSummaries, useWorkPlans } from '../api'
 
 type TroopRole = 'leader' | 'deputy' | 'patrol' | 'scout'
 
@@ -20,77 +24,55 @@ const roleLabel: Record<TroopRole, string> = {
   scout: 'Druh',
 }
 
-type PlanStatus = 'draft' | 'submitted' | 'changes' | 'approved'
-
-type Plan = {
-  name: string
-  meta: string
-  form: string
-  dates: string
-  covered: number
-  total: number
-  status: PlanStatus
-}
-
-const plans: Plan[] = [
-  {
-    name: 'Zimowisko 2027',
-    meta: '1 HDH Ogień · 14 zajęć',
-    form: 'Zimowisko · Poronin',
-    dates: '15–22.01.2027',
-    covered: 4,
-    total: 6,
-    status: 'submitted',
-  },
-  {
-    name: 'Obóz letni „Bieszczady”',
-    meta: '1 HDH Ogień · 18 zajęć',
-    form: 'Obóz · Cisowiec',
-    dates: '04–21.07.2027',
-    covered: 4,
-    total: 8,
-    status: 'draft',
-  },
-  {
-    name: 'Biwak wiosenny',
-    meta: '1 HDH Ogień · 8 zajęć',
-    form: 'Biwak · Dolina Będkowska',
-    dates: '17–19.04.2027',
-    covered: 2,
-    total: 4,
-    status: 'changes',
-  },
-  {
-    name: 'Wyprawa w Tatry Zachodnie',
-    meta: '1 HDH Ogień · 12 zajęć',
-    form: 'Wyprawa · Chochołowska',
-    dates: '10–14.09.2026',
-    covered: 5,
-    total: 5,
-    status: 'approved',
-  },
+const statusFilters: { id: WorkPlanStatus | null; label: string }[] = [
+  { id: null, label: 'Wszystkie' },
+  { id: 'Draft', label: 'W przygotowaniu' },
+  { id: 'Submitted', label: 'W weryfikacji' },
+  { id: 'ChangesRequest', label: 'Do poprawy' },
+  { id: 'Approved', label: 'Zatwierdzone' },
 ]
 
-const filters: { id: 'all' | PlanStatus; label: string }[] = [
-  { id: 'all', label: 'Wszystkie' },
-  { id: 'draft', label: 'W przygotowaniu' },
-  { id: 'submitted', label: 'W weryfikacji' },
-  { id: 'changes', label: 'Do poprawy' },
-  { id: 'approved', label: 'Zatwierdzone' },
-]
-
-const statusLabel: Record<PlanStatus, string> = {
-  draft: 'W przygotowaniu',
-  submitted: 'Przesłany do weryfikacji',
-  changes: 'Do poprawy',
-  approved: 'Zatwierdzony',
+const statusMark: Record<WorkPlanStatus, string> = {
+  Draft: 'bg-status-draft',
+  Submitted: 'bg-status-review',
+  ChangesRequest: 'bg-status-changes',
+  Approved: 'bg-status-approved',
 }
 
-const statusMark: Record<PlanStatus, string> = {
-  draft: 'bg-status-draft',
-  submitted: 'bg-status-review',
-  changes: 'bg-status-changes',
-  approved: 'bg-status-approved',
+// unknown status in the url means no filter
+function readStatus(value: string | null) {
+  return statusFilters.find((item) => item.id !== null && item.id === value)?.id ?? null
+}
+
+function CoverageCell({ planName, summary }: { planName: string; summary: WorkPlanSummaryResponse | undefined }) {
+  if (!summary) return <span className="text-body-md text-dark-on-surface-muted">Ładowanie…</span>
+  if (summary.goalCount === 0) return <span className="text-body-md text-dark-on-surface-muted">Brak celów</span>
+
+  const percent = summary.coveredGoalPercent
+  return (
+    <div className="flex w-36 flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 tabular-nums">
+        <span className="text-body-md text-dark-on-surface">
+          {summary.coveredGoalCount}
+          <span className="text-dark-on-surface-muted"> z {summary.goalCount} celów</span>
+        </span>
+        <span className="text-label-sm text-dark-on-surface-muted">{percent}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`Pokrycie celów: ${planName}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="h-0.5 overflow-hidden bg-dark-border"
+      >
+        <div
+          className={percent === 100 ? 'h-full bg-status-approved' : 'h-full bg-dark-on-surface'}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </div>
+  )
 }
 
 type Panel = 'settings' | 'troop' | null
@@ -117,8 +99,19 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
 
 export function PlansPage() {
   const { session, signOut } = useAuth()
-  const [filter, setFilter] = useState<'all' | PlanStatus>('all')
-  const [query, setQuery] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filter = readStatus(searchParams.get('status'))
+  const query = searchParams.get('q') ?? ''
+
+  const plansQuery = useWorkPlans()
+  const troopsQuery = useTroops()
+  const plans = plansQuery.data ?? []
+  const summaries = useWorkPlanSummaries(plans.map((plan) => plan.id))
+  const summaryById = new Map(summaries.flatMap((result) => (result.data ? [[result.data.id, result.data]] : [])))
+  const troopById = new Map((troopsQuery.data ?? []).map((troop) => [troop.id, troop]))
+  const ownTroop = session?.troopId ? troopById.get(session.troopId) : undefined
+  const changesCount = plans.filter((plan) => plan.status === 'ChangesRequest').length
+
   const [panel, setPanel] = useState<Panel>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState('')
@@ -150,11 +143,38 @@ export function PlansPage() {
     event.currentTarget.reset()
   }
 
+  // each status click is a new history entry
+  function selectStatus(status: WorkPlanStatus | null) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (status) next.set('status', status)
+      else next.delete('status')
+      return next
+    })
+  }
+
+  // typing replaces the entry so back still works
+  function changeQuery(value: string) {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set('q', value)
+        else next.delete('q')
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   const visible = plans.filter((plan) => {
-    const matchesStatus = filter === 'all' || plan.status === filter
-    const matchesQuery = plan.name.toLowerCase().includes(query.toLowerCase())
+    const matchesStatus = filter === null || plan.status === filter
+    const matchesQuery = plan.name.toLowerCase().includes(query.trim().toLowerCase())
     return matchesStatus && matchesQuery
   })
+
+  const troopShort = ownTroop?.shortName ?? (session ? userRoleLabel[session.role] : '')
+  const troopFull = ownTroop?.fullName ?? ownTroop?.shortName ?? ''
+  const loadError = plansQuery.error instanceof ApiError ? plansQuery.error.detail : ''
 
   return (
     <div className="flex min-h-svh flex-col bg-dark-surface text-dark-on-surface">
@@ -192,12 +212,11 @@ export function PlansPage() {
               className="flex items-center justify-between gap-2 rounded-md border border-dark-border bg-dark-surface-card px-3 py-2 text-left hover:border-primary/40"
             >
               <span className="flex items-center gap-2.5">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded bg-primary font-mono text-label-sm text-on-primary">
-                  1H
-                </span>
                 <span className="flex flex-col">
                   <span className="text-label-lg leading-tight">{troopShort}</span>
-                  <span className="text-label-sm text-dark-on-surface-muted">Drużynowy</span>
+                  <span className="text-label-sm text-dark-on-surface-muted">
+                    {session ? userRoleLabel[session.role] : ''}
+                  </span>
                 </span>
               </span>
               <span className="material-symbols-outlined text-dark-on-surface-muted">group</span>
@@ -211,42 +230,48 @@ export function PlansPage() {
                   <span className="material-symbols-outlined text-primary">folder_open</span>
                   Moje plany
                 </span>
-                <span className="font-mono text-mono-md">{plans.length}</span>
+                <span className="font-mono text-mono-md tabular-nums">{plans.length}</span>
               </span>
             </nav>
           </div>
-          <p className="rounded-md border border-dark-border bg-dark-surface-card p-3 text-label-sm text-dark-on-surface-muted">
-            1 plan wymaga poprawek
-          </p>
+          {changesCount > 0 && (
+            <p className="rounded-md border border-dark-border bg-dark-surface-card p-3 text-label-sm text-dark-on-surface-muted">
+              Do poprawy: <span className="text-dark-on-surface tabular-nums">{changesCount}</span>
+            </p>
+          )}
         </aside>
 
         <main className="flex flex-1 flex-col gap-6 p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <p className="text-label-sm text-dark-on-surface-muted">{troopFull}</p>
               <h1 className="font-display text-display-lg">Moje plany pracy</h1>
+              {troopFull !== '' && <p className="mt-1 text-body-md text-dark-on-surface-muted">{troopFull}</p>}
             </div>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-label-lg text-on-primary"
-            >
-              <span className="material-symbols-outlined">add</span>
-              Nowy plan pracy
-            </button>
+            {session && canCreatePlan(session.role) && (
+              <button
+                type="button"
+                disabled
+                title="Formularz planu jeszcze niepodłączony"
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-label-lg text-on-primary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                Nowy plan pracy
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1 rounded-md bg-dark-surface-subtle p-1">
-              {filters.map((item) => {
+              {statusFilters.map((item) => {
                 const count =
-                  item.id === 'all' ? plans.length : plans.filter((plan) => plan.status === item.id).length
+                  item.id === null ? plans.length : plans.filter((plan) => plan.status === item.id).length
                 const active = filter === item.id
                 return (
                   <button
-                    key={item.id}
+                    key={item.label}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setFilter(item.id)}
+                    onClick={() => selectStatus(item.id)}
                     className={
                       active
                         ? 'inline-flex items-center gap-1.5 rounded-sm border border-dark-border bg-dark-surface px-2.5 py-1 text-label-sm text-dark-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
@@ -259,9 +284,14 @@ export function PlansPage() {
                 )
               })}
             </div>
+            <label htmlFor="plan-query" className="sr-only">
+              Filtruj po nazwie
+            </label>
             <input
+              id="plan-query"
+              type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => changeQuery(event.target.value)}
               placeholder="Filtruj po nazwie"
               className="w-full rounded-md border border-dark-border bg-dark-surface-card px-3 py-1.5 text-body-md outline-none placeholder:text-dark-on-surface-muted focus:border-primary sm:w-64"
             />
@@ -279,44 +309,61 @@ export function PlansPage() {
                 </tr>
               </thead>
               <tbody>
+                {plansQuery.isPending && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-body-md text-dark-on-surface-muted">
+                      Ładowanie planów…
+                    </td>
+                  </tr>
+                )}
+                {plansQuery.isError && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center">
+                      <p className="text-body-md text-dark-on-surface">Nie udało się pobrać planów.</p>
+                      {loadError !== '' && <p className="mt-1 text-label-sm text-dark-on-surface-muted">{loadError}</p>}
+                      <button
+                        type="button"
+                        onClick={() => void plansQuery.refetch()}
+                        className="mt-3 rounded-md border border-dark-border px-3 py-1.5 text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted"
+                      >
+                        Spróbuj ponownie
+                      </button>
+                    </td>
+                  </tr>
+                )}
+                {plansQuery.isSuccess && visible.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-body-md text-dark-on-surface-muted">
+                      {plans.length === 0 ? 'Nie ma jeszcze żadnego planu pracy.' : 'Żaden plan nie pasuje do filtra.'}
+                    </td>
+                  </tr>
+                )}
                 {visible.map((plan) => {
-                  const percent = Math.min(Math.round((plan.covered / plan.total) * 100), 100)
+                  const summary = summaryById.get(plan.id)
+                  const troopName = troopById.get(plan.troopId)?.shortName ?? 'Drużyna'
                   return (
-                    <tr key={plan.name} className="border-b border-dark-border last:border-b-0">
+                    <tr key={plan.id} className="border-b border-dark-border last:border-b-0">
                       <td className="px-4 py-3.5">
                         <span className="block text-label-lg">{plan.name}</span>
-                        <span className="text-label-sm text-dark-on-surface-muted">{plan.meta}</span>
+                        <span className="text-label-sm text-dark-on-surface-muted">
+                          {troopName}
+                          {summary && ` · zajęcia: ${summary.activityCount}`}
+                        </span>
                       </td>
-                      <td className="px-4 py-3.5 text-body-md">{plan.form}</td>
-                      <td className="px-4 py-3.5 font-mono text-mono-md text-dark-on-surface-muted">{plan.dates}</td>
+                      <td className="px-4 py-3.5 text-body-md">
+                        {tripTypeLabel[plan.tripType]}
+                        {plan.location && <span className="text-dark-on-surface-muted"> · {plan.location}</span>}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-body-md text-dark-on-surface-muted tabular-nums">
+                        {formatDateRange(plan.startDate, plan.endDate)}
+                      </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex w-36 flex-col gap-1.5">
-                          <div className="flex items-baseline justify-between gap-3 tabular-nums">
-                            <span className="text-body-md text-dark-on-surface">
-                              {plan.covered}
-                              <span className="text-dark-on-surface-muted"> z {plan.total} celów</span>
-                            </span>
-                            <span className="text-label-sm text-dark-on-surface-muted">{percent}%</span>
-                          </div>
-                          <div
-                            role="progressbar"
-                            aria-label={`Pokrycie celów: ${plan.name}`}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-valuenow={percent}
-                            className="h-0.5 overflow-hidden bg-dark-border"
-                          >
-                            <div
-                              className={percent === 100 ? 'h-full bg-status-approved' : 'h-full bg-dark-on-surface'}
-                              style={{ width: `${percent}%` }}
-                            />
-                          </div>
-                        </div>
+                        <CoverageCell planName={plan.name} summary={summary} />
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-dark-border bg-dark-surface px-2 py-1 text-label-sm text-dark-on-surface">
                           <span className={`size-1.5 shrink-0 rounded-[2px] ${statusMark[plan.status]}`} aria-hidden="true" />
-                          {statusLabel[plan.status]}
+                          {workPlanStatusLabel[plan.status]}
                         </span>
                       </td>
                     </tr>
