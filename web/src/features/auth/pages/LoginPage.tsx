@@ -97,7 +97,7 @@ export function LoginPage() {
                 </button>
               </div>
             </div>
-            {error !== '' && <p className="text-body-md text-orange-300">{error}</p>}
+            {error !== '' && <p className="text-body-md text-status-changes">{error}</p>}
             <button
               type="submit"
               disabled={pending}
@@ -108,30 +108,35 @@ export function LoginPage() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                className="rounded-md border border-dark-border py-2.5 text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted"
+                disabled
+                className="flex cursor-not-allowed flex-col items-center rounded-md border border-dark-border py-2 text-label-sm text-dark-on-surface-muted"
               >
                 Załóż konto
+                <span className="text-label-sm font-normal">wkrótce</span>
               </button>
               <button
                 type="button"
-                className="rounded-md border border-dark-border py-2.5 text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted"
+                disabled
+                className="flex cursor-not-allowed flex-col items-center rounded-md border border-dark-border py-2 text-label-sm text-dark-on-surface-muted"
               >
                 Resetuj hasło
+                <span className="text-label-sm font-normal">wkrótce</span>
               </button>
             </div>
           </div>
-          <div className="flex items-center justify-center gap-3 text-label-sm text-dark-on-surface-muted">
-            <button type="button" className="hover:text-dark-on-surface">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-label-sm text-dark-on-surface-muted">
+            <button type="button" disabled className="cursor-not-allowed">
               Polityka prywatności
             </button>
             <span aria-hidden="true">·</span>
-            <button type="button" className="hover:text-dark-on-surface">
+            <button type="button" disabled className="cursor-not-allowed">
               RODO
             </button>
             <span aria-hidden="true">·</span>
-            <button type="button" className="hover:text-dark-on-surface">
+            <button type="button" disabled className="cursor-not-allowed">
               Regulamin
             </button>
+            <span>(wkrótce)</span>
           </div>
           {import.meta.env.DEV && (
             <div className="flex flex-col gap-2">
