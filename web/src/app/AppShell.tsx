@@ -32,7 +32,6 @@ export function AppShell() {
 
   const ownTroop = troops.find((troop) => troop.id === session.troopId)
   const roleLabel = userRoleLabel[session.role]
-  const changesCount = plans.filter((plan) => plan.status === 'ChangesRequest').length
   const menu = navigation[session.role]
   const name = me?.nickname ?? me?.displayName ?? session.email
 
@@ -68,7 +67,7 @@ export function AppShell() {
       )}
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-line bg-surface-subtle p-4 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface-subtle p-4 lg:flex">
           <div className="flex flex-col gap-5">
             {ownTroop ? (
               <Link
@@ -97,12 +96,6 @@ export function AppShell() {
               ))}
             </nav>
           </div>
-
-          {changesCount > 0 && (
-            <Card className="p-3 text-label-sm text-on-surface-muted">
-              Do poprawy: <span className="text-on-surface tabular-nums">{changesCount}</span>
-            </Card>
-          )}
         </aside>
 
         <main className="flex min-w-0 flex-1 flex-col gap-6 p-8">

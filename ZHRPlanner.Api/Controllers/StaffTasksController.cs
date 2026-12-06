@@ -10,6 +10,7 @@ using ZHRPlanner.Api.Services;
 namespace ZHRPlanner.Api.Controllers;
 
 // one list of tasks, the staff tab and the activity panel both read it
+// tasks are not part of the reviewed plan, so the leader changes them in every status
 [ApiController]
 [Authorize]
 [Route("api/workplans/{workPlanId:int}/tasks")]
@@ -43,7 +44,7 @@ public class StaffTasksController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<StaffTaskResponse>> Create(int workPlanId, StaffTaskRequest request)
     {
-        var denied = await CannotAddOrRemoveAsync(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var foreign = await ForeignLinksAsync(workPlanId, request);
@@ -63,7 +64,6 @@ public class StaffTasksController : ControllerBase
         return CreatedAtAction(nameof(GetAll), new { workPlanId }, ToResponse(task));
     }
 
-    // a change works in every status, also after approval
     [HttpPut("{id:int}")]
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<ActionResult<StaffTaskResponse>> Update(int workPlanId, int id, StaffTaskRequest request)
@@ -105,7 +105,7 @@ public class StaffTasksController : ControllerBase
     [Authorize(Roles = AppRoles.Druzynowy)]
     public async Task<IActionResult> Delete(int workPlanId, int id)
     {
-        var denied = await CannotAddOrRemoveAsync(workPlanId);
+        var denied = await _access.Reading(User, workPlanId);
         if (denied is not null) return denied;
 
         var task = await FindAsync(workPlanId, id);
@@ -115,18 +115,6 @@ public class StaffTasksController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
-    }
-
-    private async Task<ActionResult?> CannotAddOrRemoveAsync(int workPlanId)
-    {
-        var denied = await _access.Reading(User, workPlanId);
-        if (denied is not null) return denied;
-
-        var status = await _context.WorkPlans.Where(wp => wp.Id == workPlanId).Select(wp => wp.Status).FirstAsync();
-        if (!StaffTaskRules.CanAddOrRemove(CurrentUser.From(User).Role, status))
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "Tasks can be added or removed only while the plan can be edited");
-
-        return null;
     }
 
     // the person and the activity must belong to this plan
