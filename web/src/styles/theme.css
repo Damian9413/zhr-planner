@@ -9,6 +9,10 @@
   --color-dark-on-surface: #f4f4f5;
   --color-dark-on-surface-muted: #a1a1aa;
   --color-dark-border: #2e2e32;
+  --color-status-draft: #a1a1aa;
+  --color-status-review: #7dd3fc;
+  --color-status-changes: #fb923c;
+  --color-status-approved: #34d399;
 
   --font-display: "Space Grotesk", sans-serif;
   --font-body: "Inter", sans-serif;
