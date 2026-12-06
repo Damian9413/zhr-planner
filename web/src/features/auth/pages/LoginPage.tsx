@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AppLogo } from '../../../components/AppLogo'
-import { apiFetch } from '../api'
+import { ApiError, apiClient } from '../../../shared/api/apiClient'
 
 type LoginPageProps = {
   onLogin: (token: string) => void
@@ -13,27 +13,29 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
+  async function signIn(nextEmail: string, nextPassword: string) {
     setError('')
     setPending(true)
-    const result = await apiFetch<{ token: string }>('/api/auth/login', {
-      method: 'POST',
-      body: { email, password },
-    })
-    setPending(false)
-
-    if (result === null) {
-      setError('Zły email albo hasło.')
-      return
+    try {
+      const result = await apiClient<{ token: string }>('/api/auth/login', {
+        method: 'POST',
+        body: { email: nextEmail, password: nextPassword },
+      })
+      onLogin(result.token)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setError('Nieprawidłowy e-mail lub hasło.')
+        return
+      }
+      setError('API nie odpowiada.')
+    } finally {
+      setPending(false)
     }
+  }
 
-    if (!result.ok) {
-      setError(result.status === 0 ? 'API nie odpowiada.' : 'Nie udało się zalogować.')
-      return
-    }
-
-    onLogin(result.data.token)
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void signIn(email, password)
   }
 
   return (
@@ -127,6 +129,37 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               Regulamin
             </button>
           </div>
+          {import.meta.env.DEV && (
+            <div className="flex flex-col gap-2">
+              <span className="text-center text-label-sm text-dark-on-surface-muted">Konta deweloperskie</span>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void signIn('druzynowy@example.com', 'dev-druzynowy')}
+                  className="rounded-md border border-dark-border px-2 py-2 text-center text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted disabled:opacity-60"
+                >
+                  Drużynowy
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void signIn('komenda@example.com', 'dev-komenda')}
+                  className="rounded-md border border-dark-border px-2 py-2 text-center text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted disabled:opacity-60"
+                >
+                  Komenda hufca
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void signIn('komendant@example.com', 'dev-komendant')}
+                  className="rounded-md border border-dark-border px-2 py-2 text-center text-label-sm text-dark-on-surface hover:border-dark-on-surface-muted disabled:opacity-60"
+                >
+                  Komendant chorągwi
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       </main>
     </div>
