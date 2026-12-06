@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { isWaitingForTroop } from '../../../shared/access/accountAccess'
 import { canCreatePlan, planCapabilities } from '../../../shared/access/planAccess'
 import { formErrorText } from '../../../shared/api/formErrors'
 import { ApiError } from '../../../shared/api/apiClient'
@@ -120,6 +121,18 @@ export function PlansPage() {
   const troopFull = ownTroop?.fullName ?? ownTroop?.shortName ?? ''
   const loadError = plansQuery.error instanceof ApiError ? plansQuery.error.detail : ''
 
+  // the troop sits in the token, so a new troop shows up only after the next login
+  if (session && isWaitingForTroop(session)) {
+    return (
+      <Card className="flex max-w-2xl flex-col gap-2 p-6">
+        <h1 className="font-display text-headline-lg">Czekasz na przypisanie do drużyny</h1>
+        <p className="text-body-md text-on-surface-muted">
+          Twoje konto już działa, ale hufcowy musi jeszcze przypisać cię do drużyny. Gdy to zrobi, wyloguj się i zaloguj ponownie, a zobaczysz plany swojej drużyny.
+        </p>
+      </Card>
+    )
+  }
+
   return (
     <>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -160,7 +173,7 @@ export function PlansPage() {
         </div>
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card className="relative overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-line bg-surface-subtle text-label-sm text-on-surface-muted">

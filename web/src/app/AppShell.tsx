@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { AppLogo } from '../components/AppLogo'
+import { useMe } from '../features/account/api'
 import { useTroops } from '../features/troop/api'
 import { useWorkPlans } from '../features/workplans/api'
 import { useAuth } from '../shared/auth/AuthContext'
@@ -13,16 +14,27 @@ import { navigation } from './navigation'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
+function navClass({ isActive }: { isActive: boolean }) {
+  return cx(
+    'flex shrink-0 items-center justify-between gap-2.5 rounded-md border px-2.5 py-2 text-label-lg',
+    focusRing,
+    isActive ? 'border-primary/30 bg-primary/15 text-on-surface' : 'border-transparent text-on-surface-muted hover:bg-surface-card hover:text-on-surface',
+  )
+}
+
 export function AppShell() {
   const { session, signOut } = useAuth()
   const plans = useWorkPlans().data ?? []
   const troops = useTroops().data ?? []
+  const me = useMe().data
 
   if (!session) return null
 
   const ownTroop = troops.find((troop) => troop.id === session.troopId)
   const roleLabel = userRoleLabel[session.role]
   const changesCount = plans.filter((plan) => plan.status === 'ChangesRequest').length
+  const menu = navigation[session.role]
+  const name = me?.nickname ?? me?.displayName ?? session.email
 
   return (
     <div className="flex min-h-svh flex-col bg-surface text-on-surface">
@@ -32,7 +44,7 @@ export function AppShell() {
         </Link>
         <div className="flex items-center gap-2">
           <span className="hidden text-body-md text-on-surface-muted sm:inline">
-            {session.email} · {roleLabel}
+            {name} · {roleLabel}
           </span>
           <ThemeToggle />
           <Link to="/ustawienia" aria-label="Ustawienia" className={buttonClass('icon')}>
@@ -43,6 +55,17 @@ export function AppShell() {
           </Button>
         </div>
       </header>
+
+      {menu.length > 1 && (
+        <nav aria-label="Menu" className="flex gap-1 overflow-x-auto border-b border-line bg-surface-subtle px-4 py-2 lg:hidden">
+          {menu.map((item) => (
+            <NavLink key={item.to} to={item.to} className={navClass}>
+              <span className="material-symbols-outlined text-primary" aria-hidden="true">{item.icon}</span>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-line bg-surface-subtle p-4 lg:flex">
@@ -63,25 +86,13 @@ export function AppShell() {
             )}
 
             <nav aria-label="Menu" className="flex flex-col gap-1">
-              {navigation[session.role].map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cx(
-                      'flex items-center justify-between rounded-md border px-2.5 py-2 text-label-lg',
-                      focusRing,
-                      isActive
-                        ? 'border-primary/30 bg-primary/15 text-on-surface'
-                        : 'border-transparent text-on-surface-muted hover:bg-surface-card hover:text-on-surface',
-                    )
-                  }
-                >
+              {menu.map((item) => (
+                <NavLink key={item.to} to={item.to} className={navClass}>
                   <span className="flex items-center gap-2.5">
                     <span className="material-symbols-outlined text-primary" aria-hidden="true">{item.icon}</span>
                     {item.label}
                   </span>
-                  <span className="font-mono text-mono-md tabular-nums">{plans.length}</span>
+                  {item.showsPlanCount && <span className="font-mono text-mono-md tabular-nums">{plans.length}</span>}
                 </NavLink>
               ))}
             </nav>
