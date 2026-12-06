@@ -55,6 +55,7 @@ namespace ZHRPlanner.Api.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // down deletes every notification
             migrationBuilder.DropTable(
                 name: "Notifications");
         }

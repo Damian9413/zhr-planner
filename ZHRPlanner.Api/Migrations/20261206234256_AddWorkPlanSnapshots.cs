@@ -76,6 +76,7 @@ namespace ZHRPlanner.Api.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // down deletes every plan version and the link from notes to versions
             migrationBuilder.DropForeignKey(
                 name: "FK_ReviewNotes_WorkPlanSnapshots_WorkPlanSnapshotId",
                 table: "ReviewNotes");

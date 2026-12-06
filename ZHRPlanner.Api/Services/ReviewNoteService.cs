@@ -50,9 +50,21 @@ public class ReviewNoteService
     private async Task<ReviewNote> SaveAsync(ReviewNote note)
     {
         note.CreatedAt = DateTime.UtcNow;
+        note.WorkPlanSnapshotId = await LatestSnapshotIdAsync(note.WorkPlanId);
         _context.ReviewNotes.Add(note);
         await _context.SaveChangesAsync();
+        await _context.Entry(note).Reference(n => n.WorkPlanSnapshot).LoadAsync();
         return note;
+    }
+
+    // a note belongs to the version komenda is reading, that is the newest one
+    private Task<int?> LatestSnapshotIdAsync(int workPlanId)
+    {
+        return _context.WorkPlanSnapshots
+            .Where(s => s.WorkPlanId == workPlanId)
+            .OrderByDescending(s => s.Version)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync();
     }
 
     // open notes join the next round
@@ -76,6 +88,7 @@ public class ReviewNoteService
             IsRoundComment = true,
             Text = string.IsNullOrWhiteSpace(comment) ? null : comment,
             RoundNumber = next,
+            WorkPlanSnapshotId = await LatestSnapshotIdAsync(workPlanId),
             CreatedByUserId = userId,
             CreatedAt = DateTime.UtcNow
         });
@@ -103,6 +116,7 @@ public class ReviewNoteService
     private async Task<ReviewNoteAddressResult> ChangeOpenNoteAsync(int workPlanId, int noteId, Action<ReviewNote> change)
     {
         var note = await _context.ReviewNotes
+            .Include(item => item.WorkPlanSnapshot)
             .FirstOrDefaultAsync(item => item.Id == noteId && item.WorkPlanId == workPlanId);
         if (note is null)
             return new ReviewNoteAddressResult(ReviewNoteAddressStatus.Missing, null);
@@ -122,6 +136,7 @@ public class ReviewNoteService
     public async Task<List<ReviewNote>> ListAsync(int workPlanId)
     {
         return await _context.ReviewNotes
+            .Include(note => note.WorkPlanSnapshot)
             .Where(note => note.WorkPlanId == workPlanId)
             .OrderByDescending(note => note.RoundNumber == null)
             .ThenByDescending(note => note.RoundNumber)
