@@ -186,6 +186,17 @@ public class AppDbContext : DbContext
             .HasMaxLength(500);
 
         modelBuilder.Entity<ReviewNote>()
+            .Property(n => n.Block)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // a cell needs both date and block
+        modelBuilder.Entity<ReviewNote>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_ReviewNotes_Anchor",
+                "(\"Date\" IS NULL) = (\"Block\" IS NULL)"));
+
+        modelBuilder.Entity<ReviewNote>()
             .HasOne(n => n.WorkPlan)
             .WithMany()
             .HasForeignKey(n => n.WorkPlanId)

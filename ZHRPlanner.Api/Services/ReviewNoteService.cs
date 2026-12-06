@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Entities;
+using ZHRPlanner.Api.Domain.Enums;
 
 namespace ZHRPlanner.Api.Services;
 
@@ -13,22 +14,42 @@ public class ReviewNoteService
         _context = context;
     }
 
-    public async Task<ReviewNote?> AddAsync(int workPlanId, int activityId, int userId, string text)
+    // copy name and start cell so the note stays placed after a delete
+    public async Task<ReviewNote?> AddToActivityAsync(int workPlanId, int activityId, int userId, string text)
     {
         var activity = await _context.Activities
             .FirstOrDefaultAsync(item => item.Id == activityId && item.WorkPlanId == workPlanId);
         if (activity is null)
             return null;
 
-        var note = new ReviewNote
+        return await SaveAsync(new ReviewNote
         {
             WorkPlanId = workPlanId,
             ActivityId = activity.Id,
             ActivityName = activity.Name,
+            Date = activity.StartDate,
+            Block = activity.StartBlock,
             Text = text,
-            CreatedByUserId = userId,
-            CreatedAt = DateTime.UtcNow
-        };
+            CreatedByUserId = userId
+        });
+    }
+
+    // a cell note or a note for the whole plan
+    public Task<ReviewNote> AddToPlanAsync(int workPlanId, int userId, string text, DateOnly? date, ScheduleBlock? block)
+    {
+        return SaveAsync(new ReviewNote
+        {
+            WorkPlanId = workPlanId,
+            Date = date,
+            Block = block,
+            Text = text,
+            CreatedByUserId = userId
+        });
+    }
+
+    private async Task<ReviewNote> SaveAsync(ReviewNote note)
+    {
+        note.CreatedAt = DateTime.UtcNow;
         _context.ReviewNotes.Add(note);
         await _context.SaveChangesAsync();
         return note;
@@ -52,6 +73,7 @@ public class ReviewNoteService
         _context.ReviewNotes.Add(new ReviewNote
         {
             WorkPlanId = workPlanId,
+            IsRoundComment = true,
             Text = string.IsNullOrWhiteSpace(comment) ? null : comment,
             RoundNumber = next,
             CreatedByUserId = userId,
@@ -65,6 +87,10 @@ public class ReviewNoteService
             .FirstOrDefaultAsync(item => item.Id == noteId && item.WorkPlanId == workPlanId);
         if (note is null)
             return new ReviewNoteAddressResult(ReviewNoteAddressStatus.Missing, null);
+
+        // the round comment heads the round and is not a task
+        if (note.IsRoundComment)
+            return new ReviewNoteAddressResult(ReviewNoteAddressStatus.RoundComment, note);
 
         if (note.IsAddressed)
             return new ReviewNoteAddressResult(ReviewNoteAddressStatus.AlreadyAddressed, note);

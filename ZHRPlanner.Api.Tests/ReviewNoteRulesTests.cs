@@ -15,6 +15,17 @@ public class ReviewNoteRulesTests
         (UserRole.Druzynowy, WorkPlanStatus.ChangesRequest)
     };
 
+    [Fact]
+    public void IsValidAnchor_BothOrNone_ReturnsExpected()
+    {
+        var date = new DateOnly(2027, 7, 6);
+
+        Assert.True(ReviewNoteRules.IsValidAnchor(null, null));
+        Assert.True(ReviewNoteRules.IsValidAnchor(date, ScheduleBlock.Evening));
+        Assert.False(ReviewNoteRules.IsValidAnchor(date, null));
+        Assert.False(ReviewNoteRules.IsValidAnchor(null, ScheduleBlock.First));
+    }
+
     [Theory]
     [MemberData(nameof(AllRolesAndStatuses))]
     public void CanAdd_RoleAndStatus_ReturnsExpected(UserRole role, WorkPlanStatus status)

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using ZHRPlanner.Api.Data;
 using ZHRPlanner.Api.Domain.Enums;
+using ZHRPlanner.Api.Domain.Rules;
 using ZHRPlanner.Api.Dtos.ReviewNotes;
 using ZHRPlanner.Api.Mappings;
 using ZHRPlanner.Api.Services;
@@ -62,10 +63,36 @@ public class ReviewNotesController : ControllerBase
         if (!ReviewNoteRules.CanAdd(user.Role, plan.Status))
             return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted");
 
-        var note = await _notes.AddAsync(workPlanId, activityId, user.Id, request.Text);
+        var note = await _notes.AddToActivityAsync(workPlanId, activityId, user.Id, request.Text);
         if (note is null)
             return NotFound();
 
+        return CreatedAtAction(nameof(GetReviews), new { workPlanId }, note.ToResponse());
+    }
+
+    [HttpPost("notes")]
+    [Authorize(Roles = AppRoles.KomendaHufca)]
+    public async Task<ActionResult<ReviewNoteResponse>> CreateForPlan(int workPlanId, CreatePlanNoteRequest request)
+    {
+        var denied = await _access.Reading(User, workPlanId);
+        if (denied is not null)
+            return denied;
+
+        var plan = await _context.WorkPlans.FindAsync(workPlanId);
+        if (plan is null)
+            return NotFound();
+
+        var user = CurrentUser.From(User);
+        if (!ReviewNoteRules.CanAdd(user.Role, plan.Status))
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be added only while the plan is submitted");
+
+        if (request.Date is { } date && !ScheduleRules.InsideTrip(date, plan.StartDate, plan.EndDate))
+        {
+            ModelState.AddModelError(nameof(request.Date), "Date must be inside the work plan dates.");
+            return ValidationProblem();
+        }
+
+        var note = await _notes.AddToPlanAsync(workPlanId, user.Id, request.Text, request.Date, request.Block);
         return CreatedAtAction(nameof(GetReviews), new { workPlanId }, note.ToResponse());
     }
 
@@ -94,6 +121,9 @@ public class ReviewNotesController : ControllerBase
 
         if (result.Status == ReviewNoteAddressStatus.AlreadyAddressed)
             return ApiProblems.Of(StatusCodes.Status409Conflict, "This note is already addressed");
+
+        if (result.Status == ReviewNoteAddressStatus.RoundComment)
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "A round comment cannot be marked as addressed");
 
         return Ok(result.Note!.ToResponse());
     }

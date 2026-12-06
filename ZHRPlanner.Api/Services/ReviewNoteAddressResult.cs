@@ -6,7 +6,8 @@ public enum ReviewNoteAddressStatus
 {
     Addressed,
     Missing,
-    AlreadyAddressed
+    AlreadyAddressed,
+    RoundComment
 }
 
 public record ReviewNoteAddressResult(ReviewNoteAddressStatus Status, ReviewNote? Note);

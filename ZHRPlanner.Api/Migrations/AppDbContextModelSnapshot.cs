@@ -223,13 +223,23 @@ namespace ZHRPlanner.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Block")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("date");
+
                     b.Property<bool>("IsAddressed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRoundComment")
                         .HasColumnType("boolean");
 
                     b.Property<int?>("RoundNumber")
@@ -250,7 +260,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     b.HasIndex("WorkPlanId");
 
-                    b.ToTable("ReviewNotes");
+                    b.ToTable("ReviewNotes", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewNotes_Anchor", "(\"Date\" IS NULL) = (\"Block\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>

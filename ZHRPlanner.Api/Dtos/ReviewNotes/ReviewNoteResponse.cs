@@ -1,3 +1,5 @@
+using ZHRPlanner.Api.Domain.Enums;
+
 namespace ZHRPlanner.Api.Dtos.ReviewNotes;
 
 public record ReviewNoteResponse(
@@ -5,6 +7,9 @@ public record ReviewNoteResponse(
     int? RoundNumber,
     int? ActivityId,
     string? ActivityName,
+    DateOnly? Date,
+    ScheduleBlock? Block,
+    bool IsRoundComment,
     string? Text,
     int CreatedByUserId,
     DateTime CreatedAt,
