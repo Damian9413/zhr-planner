@@ -14,7 +14,7 @@ type ColorPickerProps = {
 export function ColorPicker({ value, error, field }: ColorPickerProps) {
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? 'color-error' : undefined}>
-      <legend className="mb-1 text-label-lg">Kolor w terminarzu</legend>
+      <legend className="mb-1 text-label-lg">Kolor w harmonogramie</legend>
       <div className="flex flex-wrap gap-2">
         {staffColors.map((color) => (
           <label
@@ -31,7 +31,7 @@ export function ColorPicker({ value, error, field }: ColorPickerProps) {
           </label>
         ))}
       </div>
-      <p className="text-label-sm text-on-surface-muted">Zajęcia tej osoby wypełnią się w terminarzu tym kolorem.</p>
+      <p className="text-label-sm text-on-surface-muted">Zajęcia tej osoby wypełnią się w harmonogramie tym kolorem.</p>
       {error && (
         <span id="color-error" className="text-label-sm text-status-changes">
           {error}

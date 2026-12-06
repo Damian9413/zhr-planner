@@ -6,7 +6,9 @@ import { formatFileSize } from '../../shared/format/labels'
 import { Button } from '../../shared/ui/Button'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { FileButton } from '../../shared/ui/FileButton'
-import { useAttachments, useDeleteAttachment, useDownloadAttachment, useUploadAttachment } from './api'
+import { FilePreviewPanel } from '../../shared/ui/FilePreviewPanel'
+import { usePanelParam } from '../../shared/ui/usePanelParam'
+import { attachmentFilePath, useAttachments, useDeleteAttachment, useDownloadAttachment, useUploadAttachment } from './api'
 
 type AttachmentListProps = {
   planId: number
@@ -23,6 +25,9 @@ export function AttachmentList({ planId, activityId, canEdit }: AttachmentListPr
   const [localProblem, setLocalProblem] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<AttachmentResponse | null>(null)
   const list = attachments.data ?? []
+  // the preview keeps the activity panel in the url, so it opens on top of it
+  const preview = usePanelParam('zalacznik')
+  const previewFile = list.find((attachment) => String(attachment.id) === preview.value)
   const uploadError = localProblem ?? serverFieldErrors(upload.error)[0]?.[1] ?? formErrorText(upload.error)
   const downloadError = formErrorText(download.error)
 
@@ -58,6 +63,9 @@ export function AttachmentList({ planId, activityId, canEdit }: AttachmentListPr
                 <span className="block truncate text-body-md text-on-surface">{attachment.fileName}</span>
                 <span className="block text-label-sm tabular-nums text-on-surface-muted">{formatFileSize(attachment.sizeBytes)}</span>
               </span>
+              <Button variant="ghost" aria-label={`Podgląd ${attachment.fileName}`} onClick={() => preview.open(String(attachment.id))}>
+                Podgląd
+              </Button>
               <Button variant="ghost" aria-label={`Pobierz ${attachment.fileName}`} onClick={() => download.mutate(attachment)}>
                 Pobierz
               </Button>
@@ -71,10 +79,22 @@ export function AttachmentList({ planId, activityId, canEdit }: AttachmentListPr
         </ul>
       )}
 
+      {previewFile && (
+        <FilePreviewPanel
+          title={previewFile.fileName}
+          fileName={previewFile.fileName}
+          contentType="application/pdf"
+          path={attachmentFilePath(planId, activityId, previewFile.id)}
+          onDownload={() => download.mutate(previewFile)}
+          onClose={preview.close}
+        />
+      )}
+
       <ConfirmDialog
         open={toDelete !== null}
         title="Usunąć załącznik?"
         confirmLabel="Usuń plik"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

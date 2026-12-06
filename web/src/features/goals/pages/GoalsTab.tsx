@@ -11,6 +11,7 @@ import { panelItem, usePanelParam } from '../../../shared/ui/usePanelParam'
 import { COVERAGE_THRESHOLD } from '../../coverage/coverage'
 import { CoverageRow } from '../../coverage/CoverageRow'
 import { usePlanContext } from '../../workplans/planContext'
+import { GoalDetailsPanel } from '../components/GoalDetailsPanel'
 import { GoalPanel } from '../components/GoalPanel'
 import { useCoverage, useDeleteGoal, useGoals } from '../api'
 
@@ -64,6 +65,7 @@ export function GoalsTab() {
                   <CoverageRow
                     key={row.goalId}
                     goal={row}
+                    nameTo={`?cel=${row.goalId}`}
                     description={goal?.description}
                     actions={
                       capabilities.canEdit &&
@@ -87,11 +89,15 @@ export function GoalsTab() {
       })}
 
       {capabilities.canEdit && editing.isOpen && <GoalPanel key={panel.value} planId={plan.id} goal={editing.item} onClose={panel.close} />}
+      {!capabilities.canEdit && editing.item && (
+        <GoalDetailsPanel goal={editing.item} coverage={rows.find((row) => row.goalId === editing.item?.id)} onClose={panel.close} />
+      )}
 
       <ConfirmDialog
         open={toDelete !== null}
         title="Usunąć cel?"
         confirmLabel="Usuń cel"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

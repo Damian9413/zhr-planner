@@ -63,6 +63,7 @@ export function TaskList({ planId, tasks, capabilities, meta }: TaskListProps) {
         open={toDelete !== null}
         title="Usunąć zadanie?"
         confirmLabel="Usuń zadanie"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

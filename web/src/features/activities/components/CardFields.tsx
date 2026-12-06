@@ -1,10 +1,11 @@
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
-import type { StaffMemberResponse } from '../../../shared/api/types'
+import type { GoalResponse, StaffMemberResponse } from '../../../shared/api/types'
 import { staffRoleLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
 import { cx } from '../../../shared/ui/cx'
 import { Input, Select } from '../../../shared/ui/Input'
 import type { ActivityFormValues } from '../schema'
+import { StepGoalsField } from './StepGoalsField'
 
 type CardFieldsProps = {
   form: UseFormReturn<ActivityFormValues>
@@ -46,15 +47,15 @@ export function ResponsibleFields({ form, staff }: CardFieldsProps) {
 const iconButton =
   'flex size-8 items-center justify-center rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-// the points of the activity as a small table, each with its own person
-export function StepsEditor({ form, staff }: CardFieldsProps) {
+// the points of the activity as a small table, each with its own person and goals
+export function StepsEditor({ form, staff, goals }: CardFieldsProps & { goals: GoalResponse[] }) {
   const steps = useFieldArray({ control: form.control, name: 'steps' })
   const errors = form.formState.errors.steps
 
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-label-lg">Przebieg zajęć</legend>
-      {steps.fields.length === 0 && <p className="text-body-md text-on-surface-muted">Rozpisz zajęcia na punkty: co się dzieje i kto to prowadzi.</p>}
+      {steps.fields.length === 0 && <p className="text-body-md text-on-surface-muted">Rozpisz zajęcia na punkty: co się dzieje, kto to prowadzi i jaki cel realizuje.</p>}
 
       {steps.fields.length > 0 && (
         <ol className="flex flex-col rounded-md border border-line">
@@ -102,6 +103,9 @@ export function StepsEditor({ form, staff }: CardFieldsProps) {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
                 </button>
               </div>
+              <div className="col-[2/-1]">
+                <StepGoalsField form={form} index={index} goals={goals} />
+              </div>
             </li>
           ))}
         </ol>
@@ -109,7 +113,7 @@ export function StepsEditor({ form, staff }: CardFieldsProps) {
 
       {errors?.message && <p className="text-label-sm text-status-changes">{errors.message}</p>}
       <div>
-        <Button variant="secondary" disabled={steps.fields.length >= 50} onClick={() => steps.append({ text: '', responsibleStaffId: '' })}>
+        <Button variant="secondary" disabled={steps.fields.length >= 50} onClick={() => steps.append({ text: '', responsibleStaffId: '', goals: [] })}>
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
           Dodaj punkt
         </Button>

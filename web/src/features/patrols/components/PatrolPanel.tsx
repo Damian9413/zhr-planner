@@ -8,7 +8,7 @@ import { PanelFormFooter, SidePanel } from '../../../shared/ui/SidePanel'
 import { useSavePatrol } from '../api'
 import { emptyPatrol, formToPatrolRequest, patrolSchema, patrolToForm, type PatrolFormValues } from '../schema'
 
-const fields: (keyof PatrolFormValues)[] = ['name', 'memberCount', 'notes']
+const fields: (keyof PatrolFormValues)[] = ['name', 'memberCount', 'leaderName', 'notes']
 
 const formId = 'patrol-form'
 
@@ -44,6 +44,14 @@ export function PatrolPanel({ planId, patrol, onClose }: { planId: number; patro
           <Input id="name" label="Nazwa zastępu" error={errors.name?.message} {...form.register('name')} />
           <Input id="memberCount" type="number" min={1} max={100} label="Liczba osób" error={errors.memberCount?.message} {...form.register('memberCount')} />
         </div>
+        <Input
+          id="leaderName"
+          label="Zastępowy (opcjonalnie)"
+          autoComplete="off"
+          hint="Tylko imię albo pseudonim, bez nazwiska. To dane harcerza."
+          error={errors.leaderName?.message}
+          {...form.register('leaderName')}
+        />
         <Textarea id="notes" label="Notatki (opcjonalnie)" error={errors.notes?.message} {...form.register('notes')} />
       </form>
     </SidePanel>

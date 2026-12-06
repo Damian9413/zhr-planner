@@ -24,7 +24,7 @@ export function PatrolsTab() {
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-body-md text-on-surface-muted">Zastępy mają tylko nazwę i liczbę osób, bez nazwisk.</p>
+        <p className="text-body-md text-on-surface-muted">Zastępy mają nazwę, liczbę osób i zastępowego (imię albo pseudonim), bez nazwisk.</p>
         {capabilities.canEdit && (
           <Link to="?zastep=nowy" className={buttonClass('primary')}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
@@ -44,6 +44,7 @@ export function PatrolsTab() {
                 <div>
                   <p className="text-body-md text-on-surface">
                     {patrol.name} <span className="text-on-surface-muted tabular-nums">· {patrol.memberCount} os.</span>
+                    {patrol.leaderName && <span className="text-on-surface-muted"> · zastępowy: {patrol.leaderName}</span>}
                   </p>
                   {patrol.notes && <p className="mt-0.5 text-label-sm text-on-surface-muted">{patrol.notes}</p>}
                 </div>
@@ -72,6 +73,7 @@ export function PatrolsTab() {
         open={toDelete !== null}
         title="Usunąć zastęp?"
         confirmLabel="Usuń zastęp"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

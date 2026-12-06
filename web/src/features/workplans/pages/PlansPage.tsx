@@ -1,18 +1,20 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { canCreatePlan } from '../../../shared/access/planAccess'
+import { canCreatePlan, planCapabilities } from '../../../shared/access/planAccess'
+import { formErrorText } from '../../../shared/api/formErrors'
 import { ApiError } from '../../../shared/api/apiClient'
-import type { WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/api/types'
+import type { WorkPlanResponse, WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Chip } from '../../../shared/ui/Chip'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { Input } from '../../../shared/ui/Input'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { usePanelParam } from '../../../shared/ui/usePanelParam'
 import { useTroops } from '../../troop/api'
-import { useWorkPlanSummaries, useWorkPlans } from '../api'
+import { useDeletePlan, useWorkPlanSummaries, useWorkPlans } from '../api'
 import { PlanPanel } from '../components/PlanPanel'
 
 const statusFilters: { id: WorkPlanStatus | null; label: string }[] = [
@@ -59,7 +61,7 @@ function CoverageCell({ planName, summary }: { planName: string; summary: WorkPl
 function MessageRow({ children }: { children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={5} className="px-4 py-10 text-center text-body-md text-on-surface-muted">
+      <td colSpan={6} className="px-4 py-10 text-center text-body-md text-on-surface-muted">
         {children}
       </td>
     </tr>
@@ -80,6 +82,9 @@ export function PlansPage() {
   const troopById = new Map((troopsQuery.data ?? []).map((troop) => [troop.id, troop]))
   const ownTroop = session?.troopId ? troopById.get(session.troopId) : undefined
   const panel = usePanelParam('plan')
+  const editedPlan = plans.find((plan) => String(plan.id) === panel.value)
+  const removePlan = useDeletePlan()
+  const [toDelete, setToDelete] = useState<WorkPlanResponse | null>(null)
   const ownTroopId = session?.troopId ?? null
   const canCreate = session !== null && canCreatePlan(session.role) && ownTroopId !== null
 
@@ -164,11 +169,14 @@ export function PlansPage() {
               <th className="px-4 py-2.5 font-medium">Termin</th>
               <th className="px-4 py-2.5 font-medium">Pokrycie celów</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium">
+                <span className="sr-only">Akcje</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {plansQuery.isPending && <MessageRow>Ładowanie planów…</MessageRow>}
-            {plansQuery.isError && (
+            {plansQuery.isError && !plansQuery.data && (
               <MessageRow>
                 <p className="text-on-surface">Nie udało się pobrać planów.</p>
                 {loadError !== '' && <p className="mt-1 text-label-sm">{loadError}</p>}
@@ -183,6 +191,7 @@ export function PlansPage() {
             {visible.map((plan) => {
               const summary = summaryById.get(plan.id)
               const troopName = troopById.get(plan.troopId)?.shortName ?? 'Drużyna'
+              const capabilities = session ? planCapabilities(session.role, plan.status) : null
               return (
                 <tr key={plan.id} className="border-b border-line last:border-b-0 hover:bg-surface-subtle">
                   <td className="px-4 py-3.5">
@@ -210,6 +219,20 @@ export function PlansPage() {
                   <td className="px-4 py-3.5">
                     <StatusBadge status={plan.status} />
                   </td>
+                  <td className="px-2 py-3.5">
+                    <div className="flex justify-end gap-0.5">
+                      {capabilities?.canEdit && (
+                        <Button variant="ghost" aria-label={`Edytuj plan ${plan.name}`} title="Edytuj plan" onClick={() => panel.open(String(plan.id))}>
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                        </Button>
+                      )}
+                      {capabilities?.canDelete && (
+                        <Button variant="ghost" aria-label={`Usuń plan ${plan.name}`} title="Usuń plan" onClick={() => setToDelete(plan)}>
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                        </Button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               )
             })}
@@ -217,6 +240,33 @@ export function PlansPage() {
         </table>
       </Card>
       {canCreate && ownTroopId !== null && panel.value === 'nowy' && <PlanPanel troopId={ownTroopId} onClose={panel.close} />}
+      {editedPlan && session && planCapabilities(session.role, editedPlan.status).canEdit && (
+        <PlanPanel
+          key={editedPlan.id}
+          plan={editedPlan}
+          troopId={editedPlan.troopId}
+          canDelete={planCapabilities(session.role, editedPlan.status).canDelete}
+          onClose={panel.close}
+        />
+      )}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Usunąć plan?"
+        confirmLabel="Usuń plan"
+        confirmTwice
+        pending={removePlan.isPending}
+        error={formErrorText(removePlan.error)}
+        onCancel={() => {
+          setToDelete(null)
+          removePlan.reset()
+        }}
+        onConfirm={() => toDelete && removePlan.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })}
+      >
+        <p className="text-body-md text-on-surface-muted">
+          „{toDelete?.name}” zniknie razem z zajęciami, celami, zastępami, kadrą, zadaniami i notatkami.
+        </p>
+      </ConfirmDialog>
     </>
   )
 }

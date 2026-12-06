@@ -6,10 +6,22 @@ import { compareCell } from '../workplans/schedule'
 const blocks: [ScheduleBlock, ...ScheduleBlock[]] = ['First', 'Second', 'Evening']
 const dateFields: ('startDate' | 'endDate')[] = ['startDate', 'endDate']
 
-const stepSchema = z.object({
-  text: z.string().trim().min(1, 'Wpisz treść punktu.').max(500, 'Maksymalnie 500 znaków.'),
-  responsibleStaffId: z.string(),
+const stepGoalSchema = z.object({
+  goalId: z.string().min(1, 'Wybierz cel.'),
+  weight: z.number().int().min(1).max(5),
 })
+
+// same rules as ActivityStepRequest and ActivityRules.HasUniqueGoals in the api
+const stepSchema = z
+  .object({
+    text: z.string().trim().min(1, 'Wpisz treść punktu.').max(500, 'Maksymalnie 500 znaków.'),
+    responsibleStaffId: z.string(),
+    goals: z.array(stepGoalSchema).max(20, 'Maksymalnie 20 celi przy punkcie.'),
+  })
+  .refine((step) => new Set(step.goals.map((goal) => goal.goalId)).size === step.goals.length, {
+    path: ['goals'],
+    message: 'Ten cel jest już przy tym punkcie.',
+  })
 
 // same limits as ActivityRequest, plan dates come from the plan
 export function makeActivitySchema(planStart: string, planEnd: string) {
@@ -119,7 +131,11 @@ export function activityToForm(activity: ActivityResponse): ActivityFormValues {
     responsibleStaffId: idText(activity.responsibleStaffId),
     responsiblePerson: activity.responsiblePerson ?? '',
     safetyNotes: activity.safetyNotes ?? '',
-    steps: activity.steps.map((step) => ({ text: step.text, responsibleStaffId: idText(step.responsibleStaffId) })),
+    steps: activity.steps.map((step) => ({
+      text: step.text,
+      responsibleStaffId: idText(step.responsibleStaffId),
+      goals: step.goals.map((goal) => ({ goalId: String(goal.goalId), weight: goal.weight })),
+    })),
   }
 }
 
@@ -148,6 +164,10 @@ export function formToActivityRequest(values: ActivityFormValues): ActivityReque
     responsibleStaffId: idOrNull(values.responsibleStaffId),
     responsiblePerson: orNull(values.responsiblePerson),
     safetyNotes: orNull(values.safetyNotes),
-    steps: values.steps.map((step) => ({ text: step.text.trim(), responsibleStaffId: idOrNull(step.responsibleStaffId) })),
+    steps: values.steps.map((step) => ({
+      text: step.text.trim(),
+      responsibleStaffId: idOrNull(step.responsibleStaffId),
+      goals: step.goals.map((goal) => ({ goalId: Number(goal.goalId), weight: goal.weight })),
+    })),
   }
 }

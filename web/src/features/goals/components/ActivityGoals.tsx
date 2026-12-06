@@ -1,37 +1,15 @@
 import { useState } from 'react'
 import { formErrorText, serverFieldErrors } from '../../../shared/api/formErrors'
-import type { GoalCategory } from '../../../shared/api/types'
+import type { ActivityGoalListItem, GoalCategory } from '../../../shared/api/types'
 import { goalCategories, goalCategoryLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
-import { cx } from '../../../shared/ui/cx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { Input, Select } from '../../../shared/ui/Input'
 import { useActivityGoals, useGoals, useLinkGoal, useSaveGoal } from '../api'
 import { formToGoalRequest, goalSchema } from '../schema'
+import { WeightPicker } from './WeightPicker'
 
 const NEW_GOAL = 'nowy'
-
-const weights = [1, 2, 3, 4, 5]
-
-// five labelled radios, a slider would hide the exact weight
-function WeightPicker({ name, label, value, disabled, onChange }: { name: string; label: string; value: number; disabled?: boolean; onChange: (weight: number) => void }) {
-  return (
-    <fieldset className="flex items-center gap-1" disabled={disabled}>
-      <legend className="sr-only">{label}</legend>
-      {weights.map((weight) => (
-        <label
-          key={weight}
-          className={cx(
-            'flex size-8 cursor-pointer items-center justify-center rounded-sm border text-label-lg tabular-nums has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
-            value === weight ? 'border-primary bg-primary text-on-primary' : 'border-line text-on-surface-muted hover:text-on-surface',
-          )}
-        >
-          <input type="radio" name={name} value={weight} checked={value === weight} onChange={() => onChange(weight)} className="sr-only" />
-          {weight}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
 
 export function ActivityGoals({ planId, activityId }: { planId: number; activityId: number }) {
   const linked = useActivityGoals(planId, activityId).data ?? []
@@ -44,6 +22,7 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
   const [newName, setNewName] = useState('')
   const [newCategory, setNewCategory] = useState<GoalCategory>('Scouting')
   const [problem, setProblem] = useState<string | null>(null)
+  const [toUnpin, setToUnpin] = useState<ActivityGoalListItem | null>(null)
   const creating = goals.length === 0 || goalId === NEW_GOAL
   const error =
     problem ??
@@ -75,8 +54,8 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
   return (
     <section className="flex flex-col gap-4 border-t border-line pt-5">
       <div>
-        <h3 className="text-headline-md">Cele tych zajęć</h3>
-        <p className="mt-1 text-body-md text-on-surface-muted">Waga 1 do 5 mówi, ile te zajęcia dają celowi. Cel jest pokryty od sumy 10.</p>
+        <h3 className="text-headline-md">Cele całych zajęć</h3>
+        <p className="mt-1 text-body-md text-on-surface-muted">Waga 1 do 5 mówi, ile zajęcia dają celowi. Cel jest pokryty od sumy 10, liczą się też cele przy punktach przebiegu.</p>
       </div>
       {error && <p className="text-body-md text-status-changes">{error}</p>}
 
@@ -95,7 +74,7 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
                   disabled={link.change.isPending}
                   onChange={(next) => link.change.mutate({ goalId: item.goalId, weight: next })}
                 />
-                <Button variant="ghost" onClick={() => link.remove.mutate(item.goalId)}>
+                <Button variant="ghost" onClick={() => setToUnpin(item)}>
                   Odepnij
                 </Button>
               </div>
@@ -135,6 +114,22 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={toUnpin !== null}
+        title="Odpiąć cel od zajęć?"
+        confirmLabel="Odepnij cel"
+        confirmTwice
+        pending={link.remove.isPending}
+        error={formErrorText(link.remove.error)}
+        onCancel={() => {
+          setToUnpin(null)
+          link.remove.reset()
+        }}
+        onConfirm={() => toUnpin && link.remove.mutate(toUnpin.goalId, { onSuccess: () => setToUnpin(null) })}
+      >
+        <p className="text-body-md text-on-surface-muted">„{toUnpin?.name}” przestanie liczyć się dla tych zajęć, a pokrycie celu spadnie o wagę {toUnpin?.weight}.</p>
+      </ConfirmDialog>
     </section>
   )
 }

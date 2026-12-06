@@ -24,7 +24,7 @@ export function ScheduleTab() {
   const staff = useStaff(plan.id).data ?? []
   const panel = usePanelParam('zajecia', ['data', 'blok'])
   const [target, setTarget] = useState<NoteTarget>({ kind: 'plan' })
-  const [focusedCell, setFocusedCell] = useState<string | null>(null)
+  const [focused, setFocused] = useState<{ cell: string | null; activityId: number | null }>({ cell: null, activityId: null })
   const rounds = reviewsQuery.data ?? []
   const activities = activitiesQuery.data ?? []
   const openActivity = activities.find((activity) => String(activity.id) === panel.value)
@@ -41,9 +41,16 @@ export function ScheduleTab() {
     openNotesByCell.set(key, [...(openNotesByCell.get(key) ?? []), note])
   }
 
+  // an activity note lights up its card, a cell note or a note of a deleted activity lights up the cell
   function focusNote(note: ReviewNoteResponse) {
+    const activity = note.activityId === null ? undefined : activities.find((item) => item.id === note.activityId)
+    if (activity) {
+      setFocused({ cell: null, activityId: activity.id })
+      document.getElementById(`activity-${activity.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
     if (note.date === null || note.block === null) return
-    setFocusedCell(cellKey(note.date, note.block))
+    setFocused({ cell: cellKey(note.date, note.block), activityId: null })
     document.getElementById(`cell-${note.date}-${note.block}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
@@ -78,7 +85,8 @@ export function ScheduleTab() {
           canAddressNote={capabilities.canAddressNote}
           canEdit={capabilities.canEdit}
           target={target}
-          focusedCell={focusedCell}
+          focusedCell={focused.cell}
+          focusedActivityId={focused.activityId}
           staffById={staffById(staff)}
           onSelect={setTarget}
           onOpen={openActivityPanel}

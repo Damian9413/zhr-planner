@@ -84,11 +84,12 @@ export function useUpdatePlan(id: number) {
   })
 }
 
-export function useDeletePlan(id: number) {
+// the id comes with the call, so the plan list and the plan panel share one hook
+export function useDeletePlan() {
   const api = useApi()
   const refresh = useRefreshPlans()
   return useMutation({
-    mutationFn: () => api<void>(`/api/workplans/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => api<void>(`/api/workplans/${id}`, { method: 'DELETE' }),
     onSuccess: refresh,
   })
 }

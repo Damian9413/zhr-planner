@@ -7,6 +7,7 @@ import { StaffTab } from '../features/staff/pages/StaffTab'
 import { PlanLayout } from '../features/workplans/pages/PlanLayout'
 import { PlansPage } from '../features/workplans/pages/PlansPage'
 import { ScheduleTab } from '../features/workplans/pages/ScheduleTab'
+import { SummaryTab } from '../features/workplans/pages/SummaryTab'
 import { RequireAuth } from '../shared/auth/RequireAuth'
 import { AppShell } from './AppShell'
 import { NotFoundPage } from './NotFoundPage'
@@ -25,7 +26,8 @@ export const router = createBrowserRouter([
             path: 'plany/:id',
             element: <PlanLayout />,
             children: [
-              { index: true, element: <ScheduleTab /> },
+              { index: true, element: <SummaryTab /> },
+              { path: 'harmonogram', element: <ScheduleTab /> },
               { path: 'cele', element: <GoalsTab /> },
               { path: 'zastepy', element: <PatrolsTab /> },
               { path: 'kadra', element: <StaffTab /> },

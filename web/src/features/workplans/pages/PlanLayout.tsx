@@ -9,6 +9,8 @@ import { Button } from '../../../shared/ui/Button'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { usePanelParam } from '../../../shared/ui/usePanelParam'
 import { useCoverage } from '../../goals/api'
+import { useReviews } from '../../reviews/api'
+import { openNotesSummary } from '../../reviews/notes'
 import { useTroops } from '../../troop/api'
 import { useWorkPlan, useWorkPlanSummary } from '../api'
 import { PlanPanel } from '../components/PlanPanel'
@@ -28,7 +30,8 @@ function Message({ title, text }: { title: string; text?: string }) {
 }
 
 const tabs = [
-  { to: '', label: 'Terminarz' },
+  { to: '', label: 'Podsumowanie' },
+  { to: 'harmonogram', label: 'Harmonogram' },
   { to: 'cele', label: 'Cele' },
   { to: 'zastepy', label: 'Zastępy' },
   { to: 'kadra', label: 'Kadra' },
@@ -44,6 +47,7 @@ export function PlanLayout() {
   const troops = useTroops().data ?? []
   const capabilities = session && planQuery.data ? planCapabilities(session.role, planQuery.data.status) : null
   const coverage = useCoverage(planId, capabilities?.canSubmit === true).data ?? []
+  const notes = openNotesSummary(useReviews(planId).data ?? [])
   const panel = usePanelParam('plan')
 
   if (!session) return null
@@ -91,7 +95,7 @@ export function PlanLayout() {
                 Edytuj plan
               </Button>
             )}
-            <StatusActions planId={plan.id} capabilities={capabilities} uncoveredGoals={uncovered} />
+            <StatusActions planId={plan.id} capabilities={capabilities} uncoveredGoals={uncovered} openNotes={notes.open} unansweredNotes={notes.unanswered} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body-md text-on-surface-muted">
@@ -116,7 +120,7 @@ export function PlanLayout() {
         </dl>
       )}
 
-      <nav aria-label="Sekcje planu" className="-mb-2 flex gap-1 border-b border-line">
+      <nav aria-label="Sekcje planu" className="-mb-2 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {tabs.map((tab) => (
           <NavLink
             key={tab.label}
@@ -124,7 +128,7 @@ export function PlanLayout() {
             end
             className={({ isActive }) =>
               cx(
-                '-mb-px border-b-2 px-3 py-2 text-label-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-label-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                 isActive ? 'border-primary text-on-surface' : 'border-transparent text-on-surface-muted hover:text-on-surface',
               )
             }

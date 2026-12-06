@@ -38,4 +38,17 @@ describe('ConfirmDialog', () => {
     await userEvent.tab()
     expect(document.activeElement).toBe(cancel)
   })
+
+  it('asks twice before a delete and confirms only after the second click', async () => {
+    const onConfirm = vi.fn()
+    render(<ConfirmDialog open confirmTwice title="Usunąć zastęp?" confirmLabel="Usuń zastęp" onConfirm={onConfirm} onCancel={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Usuń zastęp' }))
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Na pewno?' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Anuluj' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tak, usuń na zawsze' }))
+    expect(onConfirm).toHaveBeenCalledOnce()
+  })
 })

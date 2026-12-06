@@ -9,7 +9,9 @@ import { Button } from '../../../shared/ui/Button'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { PanelFormFooter, SidePanel } from '../../../shared/ui/SidePanel'
 import { AttachmentList } from '../../attachments/AttachmentList'
+import { useGoals } from '../../goals/api'
 import { ActivityGoals } from '../../goals/components/ActivityGoals'
+import { ActivityNotes } from '../../reviews/components/ActivityNotes'
 import { cellLabel } from '../../reviews/notes'
 import { ActivityTasks } from '../../tasks/ActivityTasks'
 import { responsibleName, staffById } from '../../staff/staffLookup'
@@ -49,6 +51,7 @@ function ActivityEditor({ plan, activity, defaults, staff, capabilities, title, 
   const save = useSaveActivity(plan.id, activity?.id)
   const remove = useDeleteActivity(plan.id, activity?.id ?? 0)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const goals = useGoals(plan.id).data ?? []
 
   async function onSubmit(values: ActivityFormValues) {
     try {
@@ -80,13 +83,14 @@ function ActivityEditor({ plan, activity, defaults, staff, capabilities, title, 
     <SidePanel eyebrow="Karta zajęć" title={title} subtitle={subtitle} footer={footer} onClose={onClose}>
       <form id={formId} onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
         {formErrorText(save.error) && <p className="text-body-md text-status-changes">{formErrorText(save.error)}</p>}
-        <ActivityFields form={form} plan={plan} staff={staff} />
+        <ActivityFields form={form} plan={plan} staff={staff} goals={goals} />
       </form>
       {activity ? (
         <>
           <ActivityGoals planId={plan.id} activityId={activity.id} />
           <AttachmentList planId={plan.id} activityId={activity.id} canEdit />
           <ActivityTasks planId={plan.id} activityId={activity.id} staff={staff} capabilities={capabilities} />
+          <ActivityNotes planId={plan.id} activity={activity} capabilities={capabilities} />
         </>
       ) : (
         <p className="border-t border-line pt-5 text-body-md text-on-surface-muted">Cele, załączniki PDF i zadania kadry dodasz zaraz po zapisaniu zajęć.</p>
@@ -96,6 +100,7 @@ function ActivityEditor({ plan, activity, defaults, staff, capabilities, title, 
         open={confirmDelete}
         title="Usunąć zajęcia?"
         confirmLabel="Usuń zajęcia"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => setConfirmDelete(false)}
@@ -121,6 +126,7 @@ type ViewProps = Pick<ActivityDrawerProps, 'plan' | 'staff' | 'capabilities' | '
 
 function ActivityView({ plan, activity, staff, capabilities, title, subtitle, onNote, onClose }: ViewProps) {
   const byId = staffById(staff)
+  const goalNames = new Map((useGoals(plan.id).data ?? []).map((goal) => [goal.id, goal.name]))
   const facts = [
     { label: 'Odpowiada', value: responsibleName(activity, byId) ?? 'Nie wpisano' },
     { label: 'Miejsce', value: activity.location ?? 'Nie wpisano' },
@@ -154,7 +160,14 @@ function ActivityView({ plan, activity, staff, capabilities, title, subtitle, on
             {activity.steps.map((step, index) => (
               <li key={step.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 border-t border-line px-3 py-2.5 first:border-t-0">
                 <span className="text-label-lg tabular-nums text-on-surface-muted">{index + 1}.</span>
-                <span className="text-body-md text-on-surface">{step.text}</span>
+                <span className="min-w-0">
+                  <span className="block text-body-md text-on-surface">{step.text}</span>
+                  {step.goals.length > 0 && (
+                    <span className="mt-1 block text-label-sm text-on-surface-muted">
+                      Cele: {step.goals.map((goal) => `${goalNames.get(goal.goalId) ?? 'cel'} (waga ${goal.weight})`).join(', ')}
+                    </span>
+                  )}
+                </span>
                 <span className="text-label-sm text-on-surface-muted">{step.responsibleStaffId === null ? '' : byId.get(step.responsibleStaffId)?.name}</span>
               </li>
             ))}
@@ -165,6 +178,7 @@ function ActivityView({ plan, activity, staff, capabilities, title, subtitle, on
       <Section title="Bezpieczeństwo" text={activity.safetyNotes} />
       <AttachmentList planId={plan.id} activityId={activity.id} canEdit={false} />
       <ActivityTasks planId={plan.id} activityId={activity.id} staff={staff} capabilities={capabilities} />
+      <ActivityNotes planId={plan.id} activity={activity} capabilities={capabilities} />
     </SidePanel>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateRange, formatDay, formatFileSize, formatHours, formatTime, notesCountLabel } from './labels'
+import { formatDateRange, formatDay, formatFileSize, formatHours, formatTime, notesCountLabel, plural } from './labels'
 
 describe('formatDay', () => {
   it('writes the weekday and the day', () => {
@@ -28,6 +28,15 @@ describe('formatHours', () => {
     expect(formatHours('10:00:00', '12:00:00')).toBe('10:00–12:00')
     expect(formatHours('10:00', null)).toBe('10:00')
     expect(formatHours(null, null)).toBeNull()
+  })
+})
+
+describe('plural', () => {
+  it('picks the polish form for days and blocks', () => {
+    expect(plural(1, 'dzień', 'dni', 'dni')).toBe('1 dzień')
+    expect(plural(18, 'dzień', 'dni', 'dni')).toBe('18 dni')
+    expect(plural(54, 'blok', 'bloki', 'bloków')).toBe('54 bloki')
+    expect(plural(15, 'blok', 'bloki', 'bloków')).toBe('15 bloków')
   })
 })
 

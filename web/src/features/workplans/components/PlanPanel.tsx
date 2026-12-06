@@ -35,7 +35,7 @@ export function PlanPanel({ plan, troopId, canDelete = false, onClose }: PlanPan
   })
   const create = useCreatePlan()
   const update = useUpdatePlan(plan?.id ?? 0)
-  const remove = useDeletePlan(plan?.id ?? 0)
+  const remove = useDeletePlan()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const saving = plan ? update : create
   const errors = form.formState.errors
@@ -101,10 +101,11 @@ export function PlanPanel({ plan, troopId, canDelete = false, onClose }: PlanPan
         open={confirmDelete}
         title="Usunąć plan?"
         confirmLabel="Usuń plan"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/') })}
+        onConfirm={() => plan && remove.mutate(plan.id, { onSuccess: () => navigate('/') })}
       >
         <p className="text-body-md text-on-surface-muted">Szkic zniknie razem z zajęciami, celami i zastępami. Tego nie da się cofnąć.</p>
       </ConfirmDialog>

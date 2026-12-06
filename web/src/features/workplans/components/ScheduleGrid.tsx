@@ -21,6 +21,7 @@ type ScheduleGridProps = {
   canEdit: boolean
   target: NoteTarget
   focusedCell: string | null
+  focusedActivityId: number | null
   staffById: StaffById
   onSelect: (target: NoteTarget) => void
   onOpen: (activityId: number) => void
@@ -35,11 +36,12 @@ function activityMeta(activity: ActivityResponse, staffById: StaffById) {
 type ActivityCardProps = {
   activity: ActivityResponse
   selected: boolean
+  focused: boolean
   staffById: StaffById
   onOpen: () => void
 }
 
-function ActivityCard({ activity, selected, staffById, onOpen }: ActivityCardProps) {
+function ActivityCard({ activity, selected, focused, staffById, onOpen }: ActivityCardProps) {
   const color = responsibleStaff(activity, staffById)?.color
   const longer = activity.startDate !== activity.endDate || activity.startBlock !== activity.endBlock
   const content = (
@@ -51,6 +53,7 @@ function ActivityCard({ activity, selected, staffById, onOpen }: ActivityCardPro
   )
   return (
     <button
+      id={`activity-${activity.id}`}
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
@@ -58,6 +61,7 @@ function ActivityCard({ activity, selected, staffById, onOpen }: ActivityCardPro
         'block w-full rounded-sm border px-2.5 py-2 text-left',
         color ? staffCardClass[color] : 'border-line bg-surface hover:border-on-surface-muted',
         selected && 'outline-2 outline-offset-1 outline-primary',
+        focused && 'ring-2 ring-status-changes ring-offset-2 ring-offset-surface-card',
         focusRing,
       )}
     >
@@ -93,7 +97,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
 
   return (
     <Card className="min-w-0 flex-1 overflow-x-auto">
-      <section aria-label="Terminarz" className="grid min-w-[680px] grid-cols-[6.5rem_repeat(3,minmax(0,1fr))]">
+      <section aria-label="Harmonogram" className="grid min-w-[680px] grid-cols-[6.5rem_repeat(3,minmax(0,1fr))]">
         <div className="bg-surface-subtle px-3 py-2.5 text-label-sm text-on-surface-muted">Dzień</div>
         {scheduleBlocks.map((block) => (
           <div key={block} className="border-l border-line bg-surface-subtle px-3 py-2.5 text-label-sm text-on-surface-muted">
@@ -118,7 +122,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                   className={cx(
                     'flex min-h-24 flex-col gap-1.5 border-t border-l border-line p-2 transition-colors duration-150',
                     selected && 'bg-primary/10 outline outline-1 -outline-offset-1 outline-primary',
-                    !selected && focused && 'bg-status-changes/10',
+                    !selected && focused && 'bg-status-changes/10 outline outline-2 -outline-offset-2 outline-status-changes',
                   )}
                 >
                   <div className="flex min-h-5 items-center justify-between gap-1">
@@ -178,6 +182,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                       key={activity.id}
                       activity={activity}
                       selected={props.target.kind === 'activity' && props.target.activityId === activity.id}
+                      focused={props.focusedActivityId === activity.id}
                       staffById={props.staffById}
                       onOpen={() => props.onOpen(activity.id)}
                     />

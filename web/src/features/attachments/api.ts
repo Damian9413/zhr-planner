@@ -8,6 +8,10 @@ function attachmentsPath(planId: number, activityId: number) {
   return `/api/workplans/${planId}/activities/${activityId}/attachments`
 }
 
+export function attachmentFilePath(planId: number, activityId: number, attachmentId: number) {
+  return `${attachmentsPath(planId, activityId)}/${attachmentId}`
+}
+
 export function useAttachments(planId: number, activityId: number) {
   const api = useApi()
   return useQuery({
@@ -48,7 +52,7 @@ export function useDownloadAttachment(planId: number, activityId: number) {
   const download = useApiBlob()
   return useMutation({
     mutationFn: async (attachment: AttachmentResponse) => {
-      saveBlob(await download(`${attachmentsPath(planId, activityId)}/${attachment.id}`), attachment.fileName)
+      saveBlob(await download(attachmentFilePath(planId, activityId, attachment.id)), attachment.fileName)
     },
   })
 }

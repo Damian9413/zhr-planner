@@ -31,8 +31,17 @@ describe('activity schema', () => {
   })
 
   it('checks every description point', () => {
-    expect(errorPaths({ ...valid, steps: [{ text: 'Apel', responsibleStaffId: '' }] })).toEqual([])
-    expect(errorPaths({ ...valid, steps: [{ text: ' ', responsibleStaffId: '' }] })).toEqual(['steps.0.text'])
+    expect(errorPaths({ ...valid, steps: [{ text: 'Apel', responsibleStaffId: '', goals: [] }] })).toEqual([])
+    expect(errorPaths({ ...valid, steps: [{ text: ' ', responsibleStaffId: '', goals: [] }] })).toEqual(['steps.0.text'])
+  })
+
+  it('allows a goal only once on one point', () => {
+    const goals = [
+      { goalId: '3', weight: 4 },
+      { goalId: '3', weight: 2 },
+    ]
+    expect(errorPaths({ ...valid, steps: [{ text: 'Mapa', responsibleStaffId: '', goals }] })).toEqual(['steps.0.goals'])
+    expect(errorPaths({ ...valid, steps: [{ text: 'Mapa', responsibleStaffId: '', goals: goals.slice(0, 1) }] })).toEqual([])
   })
 
   it('keeps days inside the plan and the helper count in range', () => {

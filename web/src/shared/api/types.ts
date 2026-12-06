@@ -62,9 +62,15 @@ export type AttachmentResponse = {
   activityId: number
 }
 
+export type StepGoal = {
+  goalId: number
+  weight: number
+}
+
 export type ActivityStepRequest = {
   text: string
   responsibleStaffId: number | null
+  goals: StepGoal[]
 }
 
 export type ActivityStepResponse = ActivityStepRequest & {
@@ -101,6 +107,7 @@ export type ActivityGoalListItem = {
 export type PatrolRequest = {
   name: string
   memberCount: number
+  leaderName: string | null
   notes: string | null
 }
 
@@ -202,11 +209,8 @@ export type ActivityRequest = {
   steps: ActivityStepRequest[]
 }
 
-export type PatrolResponse = {
+export type PatrolResponse = PatrolRequest & {
   id: number
-  name: string
-  memberCount: number
-  notes: string | null
   workPlanId: number
 }
 

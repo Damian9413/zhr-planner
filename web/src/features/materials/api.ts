@@ -8,6 +8,10 @@ function materialsPath(planId: number) {
   return `/api/workplans/${planId}/materials`
 }
 
+export function materialFilePath(planId: number, materialId: number) {
+  return `${materialsPath(planId)}/${materialId}/file`
+}
+
 export function useMaterials(planId: number) {
   const api = useApi()
   return useQuery({
@@ -59,6 +63,6 @@ export function useDownloadMaterial(planId: number) {
   const download = useApiBlob()
   return useMutation({
     mutationFn: async (material: MaterialResponse) =>
-      saveBlob(await download(`${materialsPath(planId)}/${material.id}/file`), material.fileName ?? material.title),
+      saveBlob(await download(materialFilePath(planId, material.id)), material.fileName ?? material.title),
   })
 }

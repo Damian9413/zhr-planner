@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { GoalCoverageResponse } from '../../shared/api/types'
 import { cx } from '../../shared/ui/cx'
 import { COVERAGE_THRESHOLD } from './coverage'
@@ -7,10 +8,11 @@ type CoverageRowProps = {
   goal: GoalCoverageResponse
   description?: string | null
   actions?: ReactNode
+  nameTo?: string
 }
 
 // percent and isCovered come from the api, the ui never counts them
-export function CoverageRow({ goal, description, actions }: CoverageRowProps) {
+export function CoverageRow({ goal, description, actions, nameTo }: CoverageRowProps) {
   return (
     <li
       className={cx(
@@ -19,7 +21,16 @@ export function CoverageRow({ goal, description, actions }: CoverageRowProps) {
       )}
     >
       <div className="min-w-0">
-        <p className="text-body-md text-on-surface">{goal.name}</p>
+        {nameTo ? (
+          <Link
+            to={nameTo}
+            className="text-body-md text-on-surface underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {goal.name}
+          </Link>
+        ) : (
+          <p className="text-body-md text-on-surface">{goal.name}</p>
+        )}
         {description && <p className="mt-0.5 text-label-sm text-on-surface-muted">{description}</p>}
       </div>
       <div className="col-span-2 flex items-center gap-3 sm:col-span-1">

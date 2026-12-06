@@ -1,4 +1,4 @@
-import type { ReviewNoteResponse, ScheduleBlock } from '../../shared/api/types'
+import type { ReviewNoteResponse, ReviewRoundResponse, ScheduleBlock } from '../../shared/api/types'
 import { formatDay, scheduleBlockLabel } from '../../shared/format/labels'
 
 export type NoteTarget =
@@ -27,4 +27,10 @@ export function noteAnchorLabel(note: ReviewNoteResponse) {
 // open notes are tasks the leader still has to fix
 export function isOpenTask(note: ReviewNoteResponse) {
   return !note.isRoundComment && !note.isAddressed
+}
+
+// notes still open before a new submit, and how many of them have no answer yet
+export function openNotesSummary(rounds: ReviewRoundResponse[]) {
+  const open = rounds.flatMap((round) => round.notes).filter(isOpenTask)
+  return { open: open.length, unanswered: open.filter((note) => !note.addressedNote).length }
 }

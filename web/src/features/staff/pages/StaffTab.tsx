@@ -89,7 +89,7 @@ export function StaffTab() {
                             const activity = task.activityId === null ? undefined : activityById.get(task.activityId)
                             return (
                               activity && (
-                                <Link to={`/plany/${plan.id}?zajecia=${activity.id}`} className="underline-offset-4 hover:text-on-surface hover:underline">
+                                <Link to={`/plany/${plan.id}/harmonogram?zajecia=${activity.id}`} className="underline-offset-4 hover:text-on-surface hover:underline">
                                   {activity.name} · {cellLabel(activity.startDate, activity.startBlock)}
                                 </Link>
                               )
@@ -129,6 +129,7 @@ export function StaffTab() {
         open={toDelete !== null}
         title="Usunąć osobę z kadry?"
         confirmLabel="Usuń osobę"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

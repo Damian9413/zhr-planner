@@ -9,10 +9,11 @@ import { buttonClass } from '../../shared/ui/buttonClass'
 import { Card } from '../../shared/ui/Card'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { FileButton } from '../../shared/ui/FileButton'
+import { FilePreviewPanel } from '../../shared/ui/FilePreviewPanel'
 import { panelItem, usePanelParam } from '../../shared/ui/usePanelParam'
 import { CharacteristicsPanel } from '../workplans/components/CharacteristicsPanel'
 import { usePlanContext } from '../workplans/planContext'
-import { useDeleteMaterial, useDownloadMaterial, useMaterials, useUploadMaterial } from './api'
+import { materialFilePath, useDeleteMaterial, useDownloadMaterial, useMaterials, useUploadMaterial } from './api'
 import { MaterialPanel } from './MaterialPanel'
 import { linkHost } from './schema'
 
@@ -66,6 +67,8 @@ export function MaterialsTab() {
   const notePanel = usePanelParam('notatka')
   const linkPanel = usePanelParam('link')
   const characteristicsPanel = usePanelParam('charakterystyka')
+  const previewPanel = usePanelParam('podglad')
+  const previewFile = files.find((file) => String(file.id) === previewPanel.value)
   const editingNote = panelItem(notePanel.value, notes, 'nowa')
   const editingLink = panelItem(linkPanel.value, links)
   const canEdit = capabilities.canEdit
@@ -161,6 +164,9 @@ export function MaterialsTab() {
                   <span className="block truncate text-body-md text-on-surface">{file.title}</span>
                   <span className="block text-label-sm tabular-nums text-on-surface-muted">{formatFileSize(file.sizeBytes ?? 0)}</span>
                 </span>
+                <Link to={`?podglad=${file.id}`} aria-label={`Podgląd ${file.title}`} className={buttonClass('ghost')}>
+                  Podgląd
+                </Link>
                 <Button variant="ghost" aria-label={`Pobierz ${file.title}`} onClick={() => download.mutate(file)}>
                   Pobierz
                 </Button>
@@ -171,6 +177,16 @@ export function MaterialsTab() {
         </div>
       )}
 
+      {previewFile && (
+        <FilePreviewPanel
+          title={previewFile.title}
+          fileName={previewFile.fileName ?? previewFile.title}
+          contentType={previewFile.contentType ?? ''}
+          path={materialFilePath(plan.id, previewFile.id)}
+          onDownload={() => download.mutate(previewFile)}
+          onClose={previewPanel.close}
+        />
+      )}
       {canEdit && characteristicsPanel.value === 'edycja' && <CharacteristicsPanel plan={plan} onClose={characteristicsPanel.close} />}
       {canEdit && editingNote.isOpen && <MaterialPanel key={notePanel.value} planId={plan.id} kind="Note" material={editingNote.item} onClose={notePanel.close} />}
       {canEdit && editingLink.isOpen && <MaterialPanel key={linkPanel.value} planId={plan.id} kind="Link" material={editingLink.item} onClose={linkPanel.close} />}
@@ -179,6 +195,7 @@ export function MaterialsTab() {
         open={toDelete !== null}
         title="Usunąć z notatek planu?"
         confirmLabel="Usuń"
+        confirmTwice
         pending={remove.isPending}
         error={formErrorText(remove.error)}
         onCancel={() => {

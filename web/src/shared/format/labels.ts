@@ -69,12 +69,16 @@ export function formatHours(start: string | null, end: string | null) {
 }
 
 // polish plural: 1 uwaga, 2 uwagi, 5 uwag, 22 uwagi
-export function notesCountLabel(count: number) {
+export function plural(count: number, one: string, few: string, many: string) {
   const last = count % 10
   const lastTwo = count % 100
-  if (count === 1) return '1 uwaga'
-  if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return `${count} uwagi`
-  return `${count} uwag`
+  if (count === 1) return `1 ${one}`
+  if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return `${count} ${few}`
+  return `${count} ${many}`
+}
+
+export function notesCountLabel(count: number) {
+  return plural(count, 'uwaga', 'uwagi', 'uwag')
 }
 
 export const workPlanStatusLabel: Record<WorkPlanStatus, string> = {
