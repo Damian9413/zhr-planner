@@ -137,6 +137,22 @@ public class AppDbContext : DbContext
             .Property(a => a.SafetyNotes)
             .HasMaxLength(1000);
 
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.StartBlock)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        modelBuilder.Entity<Activity>()
+            .Property(a => a.EndBlock)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // order is a position so it cannot be negative
+        modelBuilder.Entity<Activity>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_Activities_Order",
+                "\"Order\" >= 0"));
+
         // Patrol
         modelBuilder.Entity<Patrol>()
             .Property(p => p.Name)
@@ -168,6 +184,17 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ReviewNote>()
             .Property(n => n.AddressedNote)
             .HasMaxLength(500);
+
+        modelBuilder.Entity<ReviewNote>()
+            .Property(n => n.Block)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // a cell needs both date and block
+        modelBuilder.Entity<ReviewNote>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_ReviewNotes_Anchor",
+                "(\"Date\" IS NULL) = (\"Block\" IS NULL)"));
 
         modelBuilder.Entity<ReviewNote>()
             .HasOne(n => n.WorkPlan)

@@ -97,7 +97,7 @@ public class WorkPlansController : ControllerBase
         var start = request.StartDate!.Value;
         var end = request.EndDate!.Value;
         var activityOutside = await _context.Activities.AnyAsync(a =>
-            a.WorkPlanId == id && (a.Date < start || a.Date > end));
+            a.WorkPlanId == id && (a.StartDate < start || a.EndDate > end));
         if (activityOutside)
         {
             ModelState.AddModelError(nameof(request.StartDate), "Existing activities must stay inside the new dates.");

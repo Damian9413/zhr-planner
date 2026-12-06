@@ -77,3 +77,6 @@ if (app.Environment.IsDevelopment())
 app.MapControllers();
 
 app.Run();
+
+// lets integration tests start the api
+public partial class Program;

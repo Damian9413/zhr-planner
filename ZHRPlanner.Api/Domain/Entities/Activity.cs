@@ -1,3 +1,5 @@
+using ZHRPlanner.Api.Domain.Enums;
+
 namespace ZHRPlanner.Api.Domain.Entities;
 
 public class Activity
@@ -5,9 +7,14 @@ public class Activity
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public DateOnly Date { get; set; }
-    public TimeOnly StartTime { get; set; }
-    public TimeOnly EndTime { get; set; }
+    public DateOnly StartDate { get; set; }
+    public ScheduleBlock StartBlock { get; set; }
+    public DateOnly EndDate { get; set; }
+    public ScheduleBlock EndBlock { get; set; }
+    // position inside the start cell
+    public int Order { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public TimeOnly? EndTime { get; set; }
     public string? Location { get; set; }
     public string? NeededItems { get; set; }
     public int HelperCount { get; set; }

@@ -148,28 +148,49 @@ Content-Type: application/json
 {
   "name": "Rozpalanie ogniska",
   "description": "Jedna zapałka na zastęp",
-  "date": "2027-01-21",
+  "startDate": "2027-01-21",
+  "startBlock": "First",
+  "endDate": "2027-01-21",
+  "endBlock": "First",
   "startTime": "10:00",
   "endTime": "12:00",
   "location": "Polana",
   "neededItems": "zapałki, drewno",
   "helperCount": 2,
-  "responsiblePerson": "Jan Kowalski",
+  "responsiblePerson": "Przyboczny",
   "safetyNotes": "wiadro z wodą obok ogniska"
 }
 
-### koniec przed początkiem → 400
+### ta sama komórka i odwrócone godziny → 400 na StartTime i EndTime
 POST {{host}}/api/workplans/1/activities
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
   "name": "Test godzin",
-  "date": "2027-01-21",
+  "startDate": "2027-01-21",
+  "startBlock": "Second",
+  "endDate": "2027-01-21",
+  "endBlock": "Second",
   "startTime": "12:00",
   "endTime": "10:00",
   "helperCount": 0,
-  "responsiblePerson": "Jan Kowalski"
+  "responsiblePerson": "Przyboczny"
+}
+
+### koniec w bloku przed startem → 400 na EndDate i EndBlock
+POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Test bloków",
+  "startDate": "2027-01-21",
+  "startBlock": "Evening",
+  "endDate": "2027-01-21",
+  "endBlock": "First",
+  "helperCount": 0,
+  "responsiblePerson": "Przyboczny"
 }
 
 ### data poza wyjazdem → 400
@@ -179,11 +200,12 @@ Content-Type: application/json
 
 {
   "name": "Test daty",
-  "date": "2027-02-01",
-  "startTime": "10:00",
-  "endTime": "12:00",
+  "startDate": "2027-02-01",
+  "startBlock": "First",
+  "endDate": "2027-02-01",
+  "endBlock": "First",
   "helperCount": 0,
-  "responsiblePerson": "Jan Kowalski"
+  "responsiblePerson": "Przyboczny"
 }
 
 ### zajęcia do nieistniejącego planu → 404
@@ -193,11 +215,59 @@ Content-Type: application/json
 
 {
   "name": "Test",
-  "date": "2027-01-21",
-  "startTime": "10:00",
-  "endTime": "12:00",
+  "startDate": "2027-01-21",
+  "startBlock": "First",
+  "endDate": "2027-01-21",
+  "endBlock": "First",
   "helperCount": 0,
-  "responsiblePerson": "Jan Kowalski"
+  "responsiblePerson": "Przyboczny"
+}
+
+### apel w komórce 23.01 I blok, pierwszy w kolejności → 201
+POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Apel poranny",
+  "startDate": "2027-01-23",
+  "startBlock": "First",
+  "endDate": "2027-01-23",
+  "endBlock": "First",
+  "order": 0,
+  "helperCount": 0,
+  "responsiblePerson": "Drużynowy"
+}
+
+### gra w tej samej komórce po apelu → 201
+POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Gra terenowa",
+  "startDate": "2027-01-23",
+  "startBlock": "First",
+  "endDate": "2027-01-23",
+  "endBlock": "First",
+  "order": 1,
+  "helperCount": 3,
+  "responsiblePerson": "Przyboczny"
+}
+
+### wędrówka od 24.01 II blok do 26.01 I blok, bez godzin → 201
+POST {{host}}/api/workplans/1/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Wędrówka grzbietem",
+  "startDate": "2027-01-24",
+  "startBlock": "Second",
+  "endDate": "2027-01-26",
+  "endBlock": "First",
+  "helperCount": 2,
+  "responsiblePerson": "Drużynowy"
 }
 
 ### zajęcia planu 1
@@ -380,11 +450,14 @@ Content-Type: application/json
 
 {
   "name": "Rozpalanie ogniska poprawione",
-  "date": "2027-01-21",
+  "startDate": "2027-01-21",
+  "startBlock": "First",
+  "endDate": "2027-01-21",
+  "endBlock": "First",
   "startTime": "10:00",
   "endTime": "12:00",
   "helperCount": 2,
-  "responsiblePerson": "Jan Kowalski"
+  "responsiblePerson": "Przyboczny"
 }
 
 ### zmiana nazwy planu 1 → 200
@@ -420,11 +493,14 @@ Content-Type: application/json
 
 {
   "name": "Zbiórka przed apelem",
-  "date": "2027-01-22",
+  "startDate": "2027-01-22",
+  "startBlock": "First",
+  "endDate": "2027-01-22",
+  "endBlock": "First",
   "startTime": "08:00",
   "endTime": "09:00",
   "helperCount": 1,
-  "responsiblePerson": "Jan Kowalski"
+  "responsiblePerson": "Przyboczny"
 }
 
 ### uwaga zanim plan jest wysłany → 409
@@ -455,6 +531,47 @@ Content-Type: application/json
 
 {
   "text": "Dopisz, kto pilnuje ogniska"
+}
+
+### uwaga do pustej komórki 25.01 wieczór → 201
+POST {{host}}/api/workplans/1/notes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Brakuje tu zajęć",
+  "date": "2027-01-25",
+  "block": "Evening"
+}
+
+### uwaga do całego planu → 201
+POST {{host}}/api/workplans/1/notes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Dopisz plan dnia"
+}
+
+### sama data bez bloku → 400 na Date i Block
+POST {{host}}/api/workplans/1/notes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Błędna kotwica",
+  "date": "2027-01-25"
+}
+
+### komórka poza datami planu → 400 na Date
+POST {{host}}/api/workplans/1/notes
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "text": "Za daleko",
+  "date": "2027-02-10",
+  "block": "First"
 }
 
 ### drużynowy nie zapisuje uwagi → 403

@@ -1,3 +1,5 @@
+using ZHRPlanner.Api.Domain.Enums;
+
 namespace ZHRPlanner.Api.Domain.Entities;
 
 public class ReviewNote
@@ -8,6 +10,10 @@ public class ReviewNote
     public int? ActivityId { get; set; }
     public Activity? Activity { get; set; }
     public string? ActivityName { get; set; }
+    // cell of the note, both empty means the whole plan
+    public DateOnly? Date { get; set; }
+    public ScheduleBlock? Block { get; set; }
+    public bool IsRoundComment { get; set; }
     public string? Text { get; set; }
     public int? RoundNumber { get; set; }
     public int CreatedByUserId { get; set; }

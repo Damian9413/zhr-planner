@@ -15,4 +15,10 @@ public static class ReviewNoteRules
     {
         return role == UserRole.Druzynowy && status == WorkPlanStatus.ChangesRequest;
     }
+
+    // a cell needs both parts and the whole plan needs none
+    public static bool IsValidAnchor(DateOnly? date, ScheduleBlock? block)
+    {
+        return date.HasValue == block.HasValue;
+    }
 }
