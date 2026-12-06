@@ -1,5 +1,6 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from './Button'
+import { useModalFocus } from './useModalFocus'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -12,44 +13,11 @@ type ConfirmDialogProps = {
   onCancel: () => void
 }
 
-const focusable = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]'
-
 // a short confirm only, real forms are full pages
 export function ConfirmDialog({ open, title, children, confirmLabel, pending, error, onConfirm, onCancel }: ConfirmDialogProps) {
-  const panel = useRef<HTMLDivElement>(null)
-
-  // move focus in on open and give it back on close
-  useEffect(() => {
-    if (!open) return
-    const before = document.activeElement
-    panel.current?.querySelector<HTMLElement>(focusable)?.focus()
-    return () => {
-      if (before instanceof HTMLElement) before.focus()
-    }
-  }, [open])
+  const { panel, onKeyDown } = useModalFocus(open, onCancel)
 
   if (!open) return null
-
-  // esc closes and tab stays inside the dialog
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onCancel()
-      return
-    }
-    if (event.key !== 'Tab' || !panel.current) return
-    const items = [...panel.current.querySelectorAll<HTMLElement>(focusable)]
-    if (items.length === 0) return
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
-  }
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-surface/70 p-4 backdrop-blur-[2px]" onKeyDown={onKeyDown}>

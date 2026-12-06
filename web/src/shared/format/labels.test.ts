@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateRange, formatDay, formatTime, notesCountLabel } from './labels'
+import { formatDateRange, formatDay, formatFileSize, formatHours, formatTime, notesCountLabel } from './labels'
 
 describe('formatDay', () => {
   it('writes the weekday and the day', () => {
@@ -12,6 +12,22 @@ describe('formatTime', () => {
   it('drops seconds and keeps empty time empty', () => {
     expect(formatTime('10:00:00')).toBe('10:00')
     expect(formatTime(null)).toBeNull()
+  })
+})
+
+describe('formatFileSize', () => {
+  it('writes kB for small files and MB with a comma for big ones', () => {
+    expect(formatFileSize(200)).toBe('1 kB')
+    expect(formatFileSize(340 * 1024)).toBe('340 kB')
+    expect(formatFileSize(1.25 * 1024 * 1024)).toBe('1,3 MB')
+  })
+})
+
+describe('formatHours', () => {
+  it('writes a range or the one hour that is set', () => {
+    expect(formatHours('10:00:00', '12:00:00')).toBe('10:00–12:00')
+    expect(formatHours('10:00', null)).toBe('10:00')
+    expect(formatHours(null, null)).toBeNull()
   })
 })
 

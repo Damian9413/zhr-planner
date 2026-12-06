@@ -6,6 +6,11 @@ import { compareCell } from '../workplans/schedule'
 const blocks: [ScheduleBlock, ...ScheduleBlock[]] = ['First', 'Second', 'Evening']
 const dateFields: ('startDate' | 'endDate')[] = ['startDate', 'endDate']
 
+const stepSchema = z.object({
+  text: z.string().trim().min(1, 'Wpisz treść punktu.').max(500, 'Maksymalnie 500 znaków.'),
+  responsibleStaffId: z.string(),
+})
+
 // same limits as ActivityRequest, plan dates come from the plan
 export function makeActivitySchema(planStart: string, planEnd: string) {
   return z
@@ -24,10 +29,17 @@ export function makeActivitySchema(planStart: string, planEnd: string) {
         .string()
         .regex(/^\d+$/, 'Podaj liczbę od 0 do 100.')
         .refine((value) => Number(value) <= 100, 'Podaj liczbę od 0 do 100.'),
-      responsiblePerson: z.string().trim().min(1, 'Podaj osobę odpowiedzialną.').max(100, 'Maksymalnie 100 znaków.'),
+      responsibleStaffId: z.string(),
+      responsiblePerson: z.string().max(100, 'Maksymalnie 100 znaków.'),
       safetyNotes: z.string().max(1000, 'Maksymalnie 1000 znaków.'),
+      steps: z.array(stepSchema).max(50, 'Maksymalnie 50 punktów.'),
     })
     .superRefine((values, ctx) => {
+      // same rule as ActivityRules.HasResponsible in the api
+      if (values.responsibleStaffId === '' && values.responsiblePerson.trim() === '') {
+        ctx.addIssue({ code: 'custom', path: ['responsiblePerson'], message: 'Wybierz osobę z kadry albo wpisz imię.' })
+      }
+
       // start and end must be inside the plan, like the api check
       for (const field of dateFields) {
         const date = values[field]
@@ -49,6 +61,24 @@ export function makeActivitySchema(planStart: string, planEnd: string) {
 
 export type ActivityFormValues = z.input<ReturnType<typeof makeActivitySchema>>
 
+// fields that can get a 400 message from the api
+export const activityFields: (keyof ActivityFormValues)[] = [
+  'name',
+  'description',
+  'startDate',
+  'startBlock',
+  'endDate',
+  'endBlock',
+  'startTime',
+  'endTime',
+  'location',
+  'neededItems',
+  'helperCount',
+  'responsibleStaffId',
+  'responsiblePerson',
+  'safetyNotes',
+]
+
 export function emptyActivity(date: string, block: ScheduleBlock): ActivityFormValues {
   return {
     name: '',
@@ -62,9 +92,15 @@ export function emptyActivity(date: string, block: ScheduleBlock): ActivityFormV
     location: '',
     neededItems: '',
     helperCount: '0',
+    responsibleStaffId: '',
     responsiblePerson: '',
     safetyNotes: '',
+    steps: [],
   }
+}
+
+function idText(id: number | null) {
+  return id === null ? '' : String(id)
 }
 
 export function activityToForm(activity: ActivityResponse): ActivityFormValues {
@@ -80,14 +116,20 @@ export function activityToForm(activity: ActivityResponse): ActivityFormValues {
     location: activity.location ?? '',
     neededItems: activity.neededItems ?? '',
     helperCount: String(activity.helperCount),
-    responsiblePerson: activity.responsiblePerson,
+    responsibleStaffId: idText(activity.responsibleStaffId),
+    responsiblePerson: activity.responsiblePerson ?? '',
     safetyNotes: activity.safetyNotes ?? '',
+    steps: activity.steps.map((step) => ({ text: step.text, responsibleStaffId: idText(step.responsibleStaffId) })),
   }
 }
 
 function orNull(value: string) {
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
+}
+
+function idOrNull(value: string) {
+  return value === '' ? null : Number(value)
 }
 
 export function formToActivityRequest(values: ActivityFormValues): ActivityRequest {
@@ -103,7 +145,9 @@ export function formToActivityRequest(values: ActivityFormValues): ActivityReque
     location: orNull(values.location),
     neededItems: orNull(values.neededItems),
     helperCount: Number(values.helperCount),
-    responsiblePerson: values.responsiblePerson.trim(),
+    responsibleStaffId: idOrNull(values.responsibleStaffId),
+    responsiblePerson: orNull(values.responsiblePerson),
     safetyNotes: orNull(values.safetyNotes),
+    steps: values.steps.map((step) => ({ text: step.text.trim(), responsibleStaffId: idOrNull(step.responsibleStaffId) })),
   }
 }

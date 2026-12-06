@@ -25,6 +25,16 @@ describe('activity schema', () => {
     expect(errorPaths({ ...valid, startTime: '15:00' })).toEqual([])
   })
 
+  it('needs a staff member or a typed name', () => {
+    expect(errorPaths({ ...valid, responsiblePerson: '' })).toEqual(['responsiblePerson'])
+    expect(errorPaths({ ...valid, responsiblePerson: '', responsibleStaffId: '4' })).toEqual([])
+  })
+
+  it('checks every description point', () => {
+    expect(errorPaths({ ...valid, steps: [{ text: 'Apel', responsibleStaffId: '' }] })).toEqual([])
+    expect(errorPaths({ ...valid, steps: [{ text: ' ', responsibleStaffId: '' }] })).toEqual(['steps.0.text'])
+  })
+
   it('keeps days inside the plan and the helper count in range', () => {
     expect(errorPaths({ ...valid, endDate: '2027-07-22' })).toEqual(['endDate'])
     expect(errorPaths({ ...valid, helperCount: '101' })).toEqual(['helperCount'])

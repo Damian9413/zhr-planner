@@ -1,4 +1,12 @@
-import type { GoalCategory, ScheduleBlock, TripType, UserRole, WorkPlanStatus } from '../api/types'
+import type { GoalCategory, ScheduleBlock, StaffRole, TripType, UserRole, WorkPlanStatus } from '../api/types'
+
+export const staffRoleLabel: Record<StaffRole, string> = {
+  Komendant: 'Komendant',
+  Obozny: 'Oboźny',
+  Metodyczny: 'Metodyczny',
+}
+
+export const staffRoles: StaffRole[] = ['Komendant', 'Obozny', 'Metodyczny']
 
 export const goalCategoryLabel: Record<GoalCategory, string> = {
   Scouting: 'harcerski',
@@ -32,6 +40,19 @@ export function formatDay(date: string) {
 // the api can send 10:00:00 so we keep hours and minutes
 export function formatTime(time: string | null) {
   return time ? time.slice(0, 5) : null
+}
+
+// 340 kB or 1,2 MB, the way a polish user reads it
+export function formatFileSize(sizeBytes: number) {
+  if (sizeBytes < 1024 * 1024) return `${Math.max(1, Math.round(sizeBytes / 1024))} kB`
+  return `${(sizeBytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+}
+
+// both hours as a range, or only the one that is set
+export function formatHours(start: string | null, end: string | null) {
+  const from = formatTime(start)
+  const to = formatTime(end)
+  return from && to ? `${from}–${to}` : (from ?? to)
 }
 
 // polish plural: 1 uwaga, 2 uwagi, 5 uwag, 22 uwagi

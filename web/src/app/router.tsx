@@ -1,11 +1,11 @@
 import { createBrowserRouter } from 'react-router'
-import { ActivityFormPage } from '../features/activities/pages/ActivityFormPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
-import { CoverageTab } from '../features/coverage/CoverageTab'
 import { GoalFormPage } from '../features/goals/pages/GoalFormPage'
 import { GoalsTab } from '../features/goals/pages/GoalsTab'
 import { PatrolFormPage } from '../features/patrols/pages/PatrolFormPage'
 import { PatrolsTab } from '../features/patrols/pages/PatrolsTab'
+import { StaffFormPage } from '../features/staff/pages/StaffFormPage'
+import { StaffTab } from '../features/staff/pages/StaffTab'
 import { PlanFormPage } from '../features/workplans/pages/PlanFormPage'
 import { PlanLayout } from '../features/workplans/pages/PlanLayout'
 import { PlansPage } from '../features/workplans/pages/PlansPage'
@@ -31,17 +31,17 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <ScheduleTab /> },
               { path: 'cele', element: <GoalsTab /> },
-              { path: 'pokrycie', element: <CoverageTab /> },
               { path: 'zastepy', element: <PatrolsTab /> },
+              { path: 'kadra', element: <StaffTab /> },
             ],
           },
           { path: 'plany/:id/edycja', element: <PlanFormPage /> },
-          { path: 'plany/:id/zajecia/nowe', element: <ActivityFormPage /> },
-          { path: 'plany/:id/zajecia/:activityId', element: <ActivityFormPage /> },
           { path: 'plany/:id/cele/nowy', element: <GoalFormPage /> },
           { path: 'plany/:id/cele/:goalId', element: <GoalFormPage /> },
           { path: 'plany/:id/zastepy/nowy', element: <PatrolFormPage /> },
           { path: 'plany/:id/zastepy/:patrolId', element: <PatrolFormPage /> },
+          { path: 'plany/:id/kadra/nowy', element: <StaffFormPage /> },
+          { path: 'plany/:id/kadra/:staffId', element: <StaffFormPage /> },
         ],
       },
     ],

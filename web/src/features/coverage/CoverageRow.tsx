@@ -1,12 +1,27 @@
+import type { ReactNode } from 'react'
 import type { GoalCoverageResponse } from '../../shared/api/types'
 import { cx } from '../../shared/ui/cx'
 import { COVERAGE_THRESHOLD } from './coverage'
 
+type CoverageRowProps = {
+  goal: GoalCoverageResponse
+  description?: string | null
+  actions?: ReactNode
+}
+
 // percent and isCovered come from the api, the ui never counts them
-export function CoverageRow({ goal }: { goal: GoalCoverageResponse }) {
+export function CoverageRow({ goal, description, actions }: CoverageRowProps) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_7.5rem]">
-      <span className="text-body-md text-on-surface">{goal.name}</span>
+    <li
+      className={cx(
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3',
+        actions ? 'sm:grid-cols-[minmax(0,1fr)_10rem_7.5rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_10rem_7.5rem]',
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-body-md text-on-surface">{goal.name}</p>
+        {description && <p className="mt-0.5 text-label-sm text-on-surface-muted">{description}</p>}
+      </div>
       <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
         <div
           role="progressbar"
@@ -33,6 +48,7 @@ export function CoverageRow({ goal }: { goal: GoalCoverageResponse }) {
         </span>
         {goal.isCovered ? 'Pokryty' : 'Niepokryty'}
       </span>
+      {actions && <div className="col-span-2 flex justify-end gap-1 sm:col-span-1">{actions}</div>}
     </li>
   )
 }

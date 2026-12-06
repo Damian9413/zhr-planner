@@ -27,15 +27,21 @@ type ProblemBody = {
   errors?: Record<string, string[]>
 }
 
-export async function apiClient<T>(path: string, options: ApiOptions = {}): Promise<T> {
+// a file goes as form data and the browser sets its own content type
+function requestBody(body: unknown) {
+  if (body === undefined) return undefined
+  return body instanceof FormData ? body : JSON.stringify(body)
+}
+
+async function send(path: string, options: ApiOptions) {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (options.body !== undefined && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
   if (options.token) headers.Authorization = `Bearer ${options.token}`
 
   const response = await fetch(path, {
     method: options.method ?? 'GET',
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: requestBody(options.body),
   })
 
   // a call that already had a token and gets 401 ends the session
@@ -45,6 +51,17 @@ export async function apiClient<T>(path: string, options: ApiOptions = {}): Prom
   }
 
   if (!response.ok) throw await readProblem(response)
+  return response
+}
+
+// a file download, errors come back as problem json like everywhere else
+export async function apiBlob(path: string, options: ApiOptions = {}): Promise<Blob> {
+  const response = await send(path, options)
+  return response.blob()
+}
+
+export async function apiClient<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  const response = await send(path, options)
 
   // 204 has no json body
   if (response.status === 204) return undefined as T

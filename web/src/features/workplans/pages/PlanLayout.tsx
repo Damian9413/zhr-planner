@@ -28,8 +28,8 @@ function Message({ title, text }: { title: string; text?: string }) {
 const tabs = [
   { to: '', label: 'Terminarz' },
   { to: 'cele', label: 'Cele' },
-  { to: 'pokrycie', label: 'Pokrycie' },
   { to: 'zastepy', label: 'Zastępy' },
+  { to: 'kadra', label: 'Kadra' },
 ]
 
 export function PlanLayout() {

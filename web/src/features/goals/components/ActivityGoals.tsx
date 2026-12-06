@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { formErrorText } from '../../../shared/api/formErrors'
 import { Button } from '../../../shared/ui/Button'
-import { Card } from '../../../shared/ui/Card'
 import { cx } from '../../../shared/ui/cx'
 import { Select } from '../../../shared/ui/Input'
 import { useActivityGoals, useGoals, useLinkGoal } from '../api'
@@ -46,9 +45,9 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-6">
+    <section className="flex flex-col gap-4 border-t border-line pt-5">
       <div>
-        <h2 className="text-headline-md">Cele tych zajęć</h2>
+        <h3 className="text-headline-md">Cele tych zajęć</h3>
         <p className="mt-1 text-body-md text-on-surface-muted">Waga 1 do 5 mówi, ile te zajęcia dają celowi. Cel jest pokryty od sumy 10.</p>
       </div>
       {error && <p className="text-body-md text-status-changes">{error}</p>}
@@ -104,6 +103,6 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
           </div>
         )
       )}
-    </Card>
+    </section>
   )
 }

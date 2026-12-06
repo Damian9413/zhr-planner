@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { ActivityResponse, ReviewNoteResponse, ScheduleBlock } from '../../../shared/api/types'
-import { formatDay, formatTime, notesCountLabel, scheduleBlockLabel } from '../../../shared/format/labels'
+import { formatDay, formatHours, notesCountLabel, scheduleBlockLabel } from '../../../shared/format/labels'
 import { Card } from '../../../shared/ui/Card'
 import { cx } from '../../../shared/ui/cx'
 import { AddressForm } from '../../reviews/components/AddressForm'
 import { cellLabel, noteAnchorLabel, type NoteTarget } from '../../reviews/notes'
+import { responsibleName } from '../../staff/staffNames'
 import { activitiesInCell, cellKey, scheduleBlocks, tripDays } from '../schedule'
 
 type ScheduleGridProps = {
@@ -19,50 +20,51 @@ type ScheduleGridProps = {
   canEdit: boolean
   target: NoteTarget
   focusedCell: string | null
+  staffNames: Map<number, string>
   onSelect: (target: NoteTarget) => void
+  onOpen: (activityId: number) => void
 }
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-function activityMeta(activity: ActivityResponse) {
-  const start = formatTime(activity.startTime)
-  const end = formatTime(activity.endTime)
-  const hours = start && end ? `${start}–${end}` : (start ?? end)
-  return [hours, activity.responsiblePerson, activity.location].filter(Boolean).join(' · ')
+function activityMeta(activity: ActivityResponse, staffNames: Map<number, string>) {
+  return [formatHours(activity.startTime, activity.endTime), responsibleName(activity, staffNames), activity.location].filter(Boolean).join(' · ')
 }
 
 type ActivityCardProps = {
   activity: ActivityResponse
   selected: boolean
-  editTo?: string
-  onSelect?: () => void
+  staffNames: Map<number, string>
+  onOpen: () => void
 }
 
-function ActivityCard({ activity, selected, editTo, onSelect }: ActivityCardProps) {
+function ActivityCard({ activity, selected, staffNames, onOpen }: ActivityCardProps) {
   const longer = activity.startDate !== activity.endDate || activity.startBlock !== activity.endBlock
   const content = (
     <>
       <span className="block text-label-lg text-on-surface">{activity.name}</span>
-      <span className="block text-label-sm text-on-surface-muted">{activityMeta(activity)}</span>
+      <span className="block text-label-sm text-on-surface-muted">{activityMeta(activity, staffNames)}</span>
       {longer && <span className="mt-0.5 block text-label-sm text-on-surface-muted">do {cellLabel(activity.endDate, activity.endBlock)}</span>}
     </>
   )
-  const className = cx(
-    'block w-full rounded-sm border bg-surface px-2.5 py-2 text-left',
-    selected ? 'border-primary' : 'border-line',
-  )
-
-  if (editTo) {
-    return (
-      <Link to={editTo} className={cx(className, 'hover:border-on-surface-muted', focusRing)}>
-        {content}
-      </Link>
-    )
-  }
-  if (!onSelect) return <div className={className}>{content}</div>
   return (
-    <button type="button" onClick={onSelect} aria-pressed={selected} className={cx(className, 'hover:border-on-surface-muted', focusRing)}>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className={cx(
+        'block w-full rounded-sm border bg-surface px-2.5 py-2 text-left hover:border-on-surface-muted',
+        selected ? 'border-primary' : 'border-line',
+        focusRing,
+      )}
+    >
       {content}
+      {activity.steps.length > 0 && (
+        <span className="mt-1 flex items-center gap-1 text-label-sm text-on-surface-muted">
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">format_list_numbered</span>
+          {activity.steps.length} pkt
+        </span>
+      )}
     </button>
   )
 }
@@ -143,7 +145,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                     )}
                     {props.canEdit && (
                       <Link
-                        to={`/plany/${props.planId}/zajecia/nowe?data=${date}&blok=${block}`}
+                        to={`?zajecia=nowe&data=${date}&blok=${block}`}
                         aria-label={`Dodaj zajęcia: ${cellLabel(date, block)}`}
                         className={cx('flex size-6 items-center justify-center rounded-sm text-on-surface-muted hover:bg-surface hover:text-on-surface', focusRing)}
                       >
@@ -164,10 +166,8 @@ export function ScheduleGrid(props: ScheduleGridProps) {
                       key={activity.id}
                       activity={activity}
                       selected={props.target.kind === 'activity' && props.target.activityId === activity.id}
-                      editTo={props.canEdit ? `/plany/${props.planId}/zajecia/${activity.id}` : undefined}
-                      onSelect={
-                        props.canAddNote ? () => props.onSelect({ kind: 'activity', activityId: activity.id, name: activity.name }) : undefined
-                      }
+                      staffNames={props.staffNames}
+                      onOpen={() => props.onOpen(activity.id)}
                     />
                   ))}
                 </div>

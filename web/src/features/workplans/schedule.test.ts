@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActivityResponse, ScheduleBlock } from '../../shared/api/types'
-import { activitiesInCell, covers, tripDays } from './schedule'
+import { activitiesInCell, covers, parseBlock, tripDays } from './schedule'
 
 function activity(id: number, startDate: string, startBlock: ScheduleBlock, endDate: string, endBlock: ScheduleBlock): ActivityResponse {
   return {
@@ -18,7 +18,9 @@ function activity(id: number, startDate: string, startBlock: ScheduleBlock, endD
     neededItems: null,
     helperCount: 0,
     responsiblePerson: 'Druzynowy',
+    responsibleStaffId: null,
     safetyNotes: null,
+    steps: [],
     workPlanId: 1,
   }
 }
@@ -50,5 +52,13 @@ describe('activitiesInCell', () => {
 
     expect(cell.continuing.map((a) => a.id)).toEqual([1])
     expect(cell.starting.map((a) => a.id)).toEqual([2])
+  })
+})
+
+describe('parseBlock', () => {
+  it('reads a block from the url and falls back to the first one', () => {
+    expect(parseBlock('Evening')).toBe('Evening')
+    expect(parseBlock('Night')).toBe('First')
+    expect(parseBlock(null)).toBe('First')
   })
 })

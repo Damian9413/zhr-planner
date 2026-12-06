@@ -8,6 +8,36 @@ export type ScheduleBlock = 'First' | 'Second' | 'Evening'
 
 export type GoalCategory = 'Scouting' | 'Methodological' | 'Staff'
 
+export type StaffRole = 'Komendant' | 'Obozny' | 'Metodyczny'
+
+export type StaffMemberRequest = {
+  name: string
+  role: StaffRole
+}
+
+export type StaffMemberResponse = StaffMemberRequest & {
+  id: number
+  workPlanId: number
+}
+
+export type AttachmentResponse = {
+  id: number
+  fileName: string
+  sizeBytes: number
+  uploadedAt: string
+  activityId: number
+}
+
+export type ActivityStepRequest = {
+  text: string
+  responsibleStaffId: number | null
+}
+
+export type ActivityStepResponse = ActivityStepRequest & {
+  id: number
+  order: number
+}
+
 export type GoalRequest = {
   name: string
   category: GoalCategory
@@ -54,8 +84,10 @@ export type ActivityResponse = {
   location: string | null
   neededItems: string | null
   helperCount: number
-  responsiblePerson: string
+  responsiblePerson: string | null
+  responsibleStaffId: number | null
   safetyNotes: string | null
+  steps: ActivityStepResponse[]
   workPlanId: number
 }
 
@@ -130,8 +162,10 @@ export type ActivityRequest = {
   location: string | null
   neededItems: string | null
   helperCount: number
-  responsiblePerson: string
+  responsiblePerson: string | null
+  responsibleStaffId: number | null
   safetyNotes: string | null
+  steps: ActivityStepRequest[]
 }
 
 export type PatrolResponse = {
