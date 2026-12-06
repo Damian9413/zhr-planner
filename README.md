@@ -2,7 +2,7 @@
 
 API for a scout troop work plan for a trip. The troop leader writes the plan, the hufiec command reviews it, and the regional commandant can see every plan.
 
-This is the backend of an engineering thesis. There is no frontend yet.
+This is the backend of an engineering thesis. The frontend in `web/` is still in progress.
 
 ## Architecture
 
@@ -17,6 +17,14 @@ Domain (entities and enums) does not know HTTP
 Simple create and read stay in the controller. Rules that need a decision live in services: who can see a plan, goal coverage, status changes, and login.
 
 Goal coverage is calculated on every read and is not stored. A goal is covered when the sum of activity weights is at least 10. The percent is that sum times 100, divided by 10, and it never goes above 100.
+
+## Schedule
+
+The schedule is a grid. Rows are the days of the trip. Columns are three fixed blocks: `First`, `Second` and `Evening`. Blocks have no fixed hours, the daily schedule stays one text field.
+
+An activity covers a range of cells: `startDate` + `startBlock` to `endDate` + `endBlock`. A hike can take many blocks or days. `startTime` and `endTime` are optional. `order` is the place inside the start cell, and without it the activity goes last there. The activity list is sorted by day, block of the day, `order` and id.
+
+A review note can point at one cell (`date` + `block`, also an empty cell), at an activity, or at the whole plan. `isRoundComment` marks the comment that comes with `request-changes`.
 
 ## Run it locally
 
@@ -62,7 +70,7 @@ Login: `POST /api/auth/login` with `email` and `password`. Later requests use th
 ## Roles
 
 - **Druzynowy** creates and edits plans of their own troop while the plan is a draft or came back for changes. They send the plan (`submit`).
-- **KomendaHufca** sees plans of troops in their hufiec. They can send a plan back for changes, approve it, and write a remark on an activity while the plan is submitted.
+- **KomendaHufca** sees plans of troops in their hufiec. They can send a plan back for changes, approve it, and write a remark on an activity, a schedule cell or the whole plan while the plan is submitted.
 - **KomendantChoragwi** sees every plan. They do not approve plans.
 
 A plan you cannot see returns 404. A plan you can read but not change returns 403. A submitted or approved plan is locked, so an edit returns 409.
@@ -82,7 +90,8 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | POST | `/api/workplans/{id}/approve` | approve |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | goals |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities |
-| POST | `/api/workplans/{id}/activities/{activityId}/notes` | add a remark while the plan is submitted |
+| POST | `/api/workplans/{id}/activities/{activityId}/notes` | add a remark to an activity while the plan is submitted |
+| POST | `/api/workplans/{id}/notes` | add a remark to a cell (`date` + `block`) or to the whole plan |
 | GET | `/api/workplans/{id}/reviews` | review rounds, newest first |
 | PATCH | `/api/workplans/{id}/notes/{noteId}/addressed` | leader marks a remark done |
 | GET, POST | `/api/workplans/{id}/activities/{activityId}/goals` | list links, or add one (`goalId` in the body) |
@@ -95,11 +104,20 @@ Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.
 
 ## Tests
 
-Unit tests do not use a database. They check allowed status changes, the coverage percent, schedule rules, who can see or edit a plan, and who can add or address a review note.
+Unit tests (`ZHRPlanner.Api.Tests`) do not use a database. They check allowed status changes, the coverage percent, schedule rules and sorting, who can see or edit a plan, and who can add or address a review note.
 
 ```bash
+dotnet test ZHRPlanner.Api.Tests
+```
+
+Integration tests (`ZHRPlanner.Api.IntegrationTests`) start the whole API in memory and use a real PostgreSQL. They need the database from Docker Compose:
+
+```bash
+docker compose up -d db
 dotnet test
 ```
+
+The tests drop and create their own database `zhrplanner_integration`, so your development data stays untouched. They log in with the development accounts. To use another server, set `ZHRPLANNER_TEST_DB` to a connection string. CI runs PostgreSQL 17 as a service and runs both test projects.
 
 ## Production
 
