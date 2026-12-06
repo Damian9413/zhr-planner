@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewNoteResponse } from '../../shared/api/types'
-import { isOpenTask, noteAnchorLabel } from './notes'
+import { isOpenTask, noteAnchorLabel, openNotesSummary } from './notes'
 
 function note(fields: Partial<ReviewNoteResponse>): ReviewNoteResponse {
   return {
@@ -36,5 +36,16 @@ describe('isOpenTask', () => {
     expect(isOpenTask(note({}))).toBe(true)
     expect(isOpenTask(note({ isAddressed: true }))).toBe(false)
     expect(isOpenTask(note({ isRoundComment: true }))).toBe(false)
+  })
+})
+
+describe('openNotesSummary', () => {
+  it('counts open notes and the ones without an answer', () => {
+    const rounds = [
+      { roundNumber: null, notes: [note({ id: 1 }), note({ id: 2, addressedNote: 'Dodam apel' })] },
+      { roundNumber: 1, notes: [note({ id: 3, isAddressed: true }), note({ id: 4, isRoundComment: true }), note({ id: 5 })] },
+    ]
+    expect(openNotesSummary(rounds)).toEqual({ open: 3, unanswered: 2 })
+    expect(openNotesSummary([])).toEqual({ open: 0, unanswered: 0 })
   })
 })

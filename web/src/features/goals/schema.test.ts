@@ -16,8 +16,9 @@ describe('goalSchema', () => {
 
 describe('patrolSchema', () => {
   it('keeps the member count between 1 and 100', () => {
-    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '6', notes: '' }))).toEqual([])
-    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '0', notes: '' }))).toEqual(['memberCount'])
-    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '101', notes: '' }))).toEqual(['memberCount'])
+    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '6', leaderName: '', notes: '' }))).toEqual([])
+    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '0', leaderName: '', notes: '' }))).toEqual(['memberCount'])
+    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '101', leaderName: '', notes: '' }))).toEqual(['memberCount'])
+    expect(paths(patrolSchema.safeParse({ name: 'Wilki', memberCount: '6', leaderName: 'x'.repeat(51), notes: '' }))).toEqual(['leaderName'])
   })
 })

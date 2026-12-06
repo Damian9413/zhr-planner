@@ -4,7 +4,7 @@ namespace ZHRPlanner.Api.Services;
 
 public enum ReviewNoteAddressStatus
 {
-    Addressed,
+    Saved,
     Missing,
     AlreadyAddressed,
     RoundComment

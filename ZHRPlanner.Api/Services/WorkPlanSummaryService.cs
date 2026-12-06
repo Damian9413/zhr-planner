@@ -53,7 +53,7 @@ public class WorkPlanSummaryService
         // covered goals use the same threshold as the coverage report
         var coveredGoalCount = await _context.Goals.CountAsync(g =>
             g.WorkPlanId == workPlanId &&
-            (g.ActivityGoals.Sum(link => (int?)link.Weight) ?? 0) >= GoalCoverageCalculator.CoveredFrom);
+            (g.ActivityGoals.Sum(link => (int?)link.Weight) ?? 0) + (g.StepGoals.Sum(link => (int?)link.Weight) ?? 0) >= GoalCoverageCalculator.CoveredFrom);
 
         var coveredGoalPercent = goalCount == 0
             ? 0

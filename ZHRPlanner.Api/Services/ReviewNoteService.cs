@@ -81,7 +81,26 @@ public class ReviewNoteService
         });
     }
 
-    public async Task<ReviewNoteAddressResult> AddressAsync(int workPlanId, int noteId, string? addressedNote)
+    // the leader answers an open note, the answer can change until the note is closed
+    public Task<ReviewNoteAddressResult> ReplyAsync(int workPlanId, int noteId, string? reply)
+    {
+        return ChangeOpenNoteAsync(workPlanId, noteId, note =>
+            note.AddressedNote = string.IsNullOrWhiteSpace(reply) ? null : reply);
+    }
+
+    // an empty close keeps the answer written before
+    public Task<ReviewNoteAddressResult> AddressAsync(int workPlanId, int noteId, string? addressedNote)
+    {
+        return ChangeOpenNoteAsync(workPlanId, noteId, note =>
+        {
+            if (!string.IsNullOrWhiteSpace(addressedNote))
+                note.AddressedNote = addressedNote;
+            note.IsAddressed = true;
+            note.AddressedAt = DateTime.UtcNow;
+        });
+    }
+
+    private async Task<ReviewNoteAddressResult> ChangeOpenNoteAsync(int workPlanId, int noteId, Action<ReviewNote> change)
     {
         var note = await _context.ReviewNotes
             .FirstOrDefaultAsync(item => item.Id == noteId && item.WorkPlanId == workPlanId);
@@ -95,11 +114,9 @@ public class ReviewNoteService
         if (note.IsAddressed)
             return new ReviewNoteAddressResult(ReviewNoteAddressStatus.AlreadyAddressed, note);
 
-        note.IsAddressed = true;
-        note.AddressedNote = string.IsNullOrWhiteSpace(addressedNote) ? null : addressedNote;
-        note.AddressedAt = DateTime.UtcNow;
+        change(note);
         await _context.SaveChangesAsync();
-        return new ReviewNoteAddressResult(ReviewNoteAddressStatus.Addressed, note);
+        return new ReviewNoteAddressResult(ReviewNoteAddressStatus.Saved, note);
     }
 
     public async Task<List<ReviewNote>> ListAsync(int workPlanId)

@@ -89,15 +89,24 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | POST | `/api/workplans/{id}/request-changes` | send it back for changes |
 | POST | `/api/workplans/{id}/approve` | approve |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | goals |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities with a responsible person (staff or free text) and a list of `steps`, each step can have `goals` with a weight 1 to 5 that count for coverage |
+| GET, POST | `/api/workplans/{id}/activities/{activityId}/attachments` | list PDF files, or send one as `multipart/form-data` field `file` (PDF only, up to 5 MB, 10 per activity) |
+| GET, DELETE | `/api/workplans/{id}/activities/{activityId}/attachments/{attachmentId}` | download or delete one file |
 | POST | `/api/workplans/{id}/activities/{activityId}/notes` | add a remark to an activity while the plan is submitted |
 | POST | `/api/workplans/{id}/notes` | add a remark to a cell (`date` + `block`) or to the whole plan |
 | GET | `/api/workplans/{id}/reviews` | review rounds, newest first |
-| PATCH | `/api/workplans/{id}/notes/{noteId}/addressed` | leader marks a remark done |
+| PUT | `/api/workplans/{id}/notes/{noteId}/reply` | leader answers a remark, it stays open (`reply`, up to 500) |
+| PATCH | `/api/workplans/{id}/notes/{noteId}/addressed` | leader closes a remark, with or without text, the answer stays |
 | GET, POST | `/api/workplans/{id}/activities/{activityId}/goals` | list links, or add one (`goalId` in the body) |
 | GET, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | one link and its weight |
 | GET | `/api/workplans/{id}/goal-coverage` | coverage percent |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | patrols, no personal names |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | patrols: name, headcount, notes and `leaderName` (first name or nickname of the patrol leader, never a full name) |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/tasks` | staff to do items, each for one staff member and maybe one activity. Add and delete only while the plan can be edited |
+| PATCH | `/api/workplans/{id}/tasks/{taskId}/done` | tick a task, works in every status |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/materials` | plan notes and links (`kind`: `Note` or `Link`, links only `http`/`https`) |
+| POST | `/api/workplans/{id}/materials/files` | send a plan file as `multipart/form-data` field `file` (PDF, JPG or PNG, up to 5 MB, 20 per plan) |
+| GET | `/api/workplans/{id}/materials/{materialId}/file` | download a plan file |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/staff` | adult staff of the trip: `Komendant`, `Obozny`, `Metodyczny`, each with a `color` from a fixed palette of 8 |
 | GET | `/api/workplans/{id}/summary` | plan summary |
 
 Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.

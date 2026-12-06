@@ -1,5 +1,6 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from './Button'
+import { useModalFocus } from './useModalFocus'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -8,47 +9,31 @@ type ConfirmDialogProps = {
   confirmLabel: string
   pending?: boolean
   error?: string
+  confirmTwice?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-const focusable = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]'
+// a short confirm only, every form lives in the side panel
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  if (!props.open) return null
+  return <ConfirmDialogBox {...props} />
+}
 
-// a short confirm only, real forms are full pages
-export function ConfirmDialog({ open, title, children, confirmLabel, pending, error, onConfirm, onCancel }: ConfirmDialogProps) {
-  const panel = useRef<HTMLDivElement>(null)
+// a fresh box on every open, so a delete always starts again from the first question
+function ConfirmDialogBox({ title, children, confirmLabel, pending, error, confirmTwice, onConfirm, onCancel }: ConfirmDialogProps) {
+  const { panel, onKeyDown } = useModalFocus(true, onCancel)
+  const cancelButton = useRef<HTMLButtonElement>(null)
+  const [secondStep, setSecondStep] = useState(false)
 
-  // move focus in on open and give it back on close
-  useEffect(() => {
-    if (!open) return
-    const before = document.activeElement
-    panel.current?.querySelector<HTMLElement>(focusable)?.focus()
-    return () => {
-      if (before instanceof HTMLElement) before.focus()
-    }
-  }, [open])
-
-  if (!open) return null
-
-  // esc closes and tab stays inside the dialog
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onCancel()
+  // a delete asks twice, the focus goes to cancel so a double enter does not delete
+  function confirm() {
+    if (confirmTwice && !secondStep) {
+      setSecondStep(true)
+      cancelButton.current?.focus()
       return
     }
-    if (event.key !== 'Tab' || !panel.current) return
-    const items = [...panel.current.querySelectorAll<HTMLElement>(focusable)]
-    if (items.length === 0) return
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
+    onConfirm()
   }
 
   return (
@@ -61,16 +46,21 @@ export function ConfirmDialog({ open, title, children, confirmLabel, pending, er
         className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-line bg-surface-card p-5 shadow-[0_12px_32px_rgb(0_0_0/0.35)]"
       >
         <h2 id="confirm-title" className="font-display text-headline-md">
-          {title}
+          {secondStep ? 'Na pewno?' : title}
         </h2>
         {children}
+        {secondStep && (
+          <p role="alert" className="text-body-md text-status-changes">
+            To drugie potwierdzenie. Usuniętych danych nie da się przywrócić.
+          </p>
+        )}
         {error && <p className="text-body-md text-status-changes">{error}</p>}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onCancel}>
+          <Button ref={cancelButton} variant="secondary" onClick={onCancel}>
             Anuluj
           </Button>
-          <Button onClick={onConfirm} disabled={pending}>
-            {pending ? 'Chwila…' : confirmLabel}
+          <Button onClick={confirm} disabled={pending}>
+            {pending ? 'Chwila…' : secondStep ? 'Tak, usuń na zawsze' : confirmLabel}
           </Button>
         </div>
       </div>

@@ -2,6 +2,11 @@ import type { ActivityResponse, ScheduleBlock } from '../../shared/api/types'
 
 export const scheduleBlocks: ScheduleBlock[] = ['First', 'Second', 'Evening']
 
+// a block from the url, the first block when it is missing or wrong
+export function parseBlock(value: string | null): ScheduleBlock {
+  return scheduleBlocks.find((block) => block === value) ?? 'First'
+}
+
 // every day of the trip, first and last included
 export function tripDays(start: string, end: string) {
   const days: string[] = []

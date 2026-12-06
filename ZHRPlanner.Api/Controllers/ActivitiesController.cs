@@ -32,6 +32,7 @@ public class ActivitiesController : ControllerBase
         if (denied is not null) return denied;
 
         var activities = await _context.Activities
+            .Include(a => a.Steps).ThenInclude(step => step.Goals)
             .Where(a => a.WorkPlanId == workPlanId)
             .ToListAsync();
 
@@ -45,6 +46,7 @@ public class ActivitiesController : ControllerBase
         if (denied is not null) return denied;
 
         var activity = await _context.Activities
+            .Include(a => a.Steps).ThenInclude(step => step.Goals)
             .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
         if (activity is null) return NotFound();
 
@@ -64,6 +66,12 @@ public class ActivitiesController : ControllerBase
         var outside = OutsideTrip(workPlan, request);
         if (outside is not null) return outside;
 
+        var foreignStaff = await ForeignStaffAsync(workPlanId, request);
+        if (foreignStaff is not null) return foreignStaff;
+
+        var foreignGoals = await ForeignGoalsAsync(workPlanId, request);
+        if (foreignGoals is not null) return foreignGoals;
+
         var startDate = request.StartDate!.Value;
         var startBlock = request.StartBlock!.Value;
         var activity = new Activity
@@ -81,7 +89,9 @@ public class ActivitiesController : ControllerBase
             NeededItems = request.NeededItems,
             HelperCount = request.HelperCount!.Value,
             ResponsiblePerson = request.ResponsiblePerson,
+            ResponsibleStaffId = request.ResponsibleStaffId,
             SafetyNotes = request.SafetyNotes,
+            Steps = ToSteps(request),
             WorkPlanId = workPlanId
         };
 
@@ -102,11 +112,18 @@ public class ActivitiesController : ControllerBase
         if (workPlan is null) return NotFound();
 
         var activity = await _context.Activities
+            .Include(a => a.Steps).ThenInclude(step => step.Goals)
             .FirstOrDefaultAsync(a => a.Id == id && a.WorkPlanId == workPlanId);
         if (activity is null) return NotFound();
 
         var outside = OutsideTrip(workPlan, request);
         if (outside is not null) return outside;
+
+        var foreignStaff = await ForeignStaffAsync(workPlanId, request);
+        if (foreignStaff is not null) return foreignStaff;
+
+        var foreignGoals = await ForeignGoalsAsync(workPlanId, request);
+        if (foreignGoals is not null) return foreignGoals;
 
         var startDate = request.StartDate!.Value;
         var startBlock = request.StartBlock!.Value;
@@ -127,7 +144,12 @@ public class ActivitiesController : ControllerBase
         activity.NeededItems = request.NeededItems;
         activity.HelperCount = request.HelperCount!.Value;
         activity.ResponsiblePerson = request.ResponsiblePerson;
+        activity.ResponsibleStaffId = request.ResponsibleStaffId;
         activity.SafetyNotes = request.SafetyNotes;
+
+        // the list of points is replaced as a whole, their goals go with them
+        _context.ActivitySteps.RemoveRange(activity.Steps);
+        activity.Steps = ToSteps(request);
         await _context.SaveChangesAsync();
 
         return Ok(activity.ToResponse());
@@ -161,6 +183,63 @@ public class ActivitiesController : ControllerBase
             ModelState.AddModelError(nameof(ActivityRequest.EndDate), "End date must be inside the work plan dates.");
 
         return ModelState.IsValid ? null : ValidationProblem();
+    }
+
+    // points keep the order they came in
+    private static List<ActivityStep> ToSteps(ActivityRequest request)
+    {
+        return (request.Steps ?? [])
+            .Select((step, index) => new ActivityStep
+            {
+                Order = index,
+                Text = step.Text,
+                ResponsibleStaffId = step.ResponsibleStaffId,
+                Goals = (step.Goals ?? [])
+                    .Select(goal => new StepGoal { GoalId = goal.GoalId!.Value, Weight = goal.Weight!.Value })
+                    .ToList()
+            })
+            .ToList();
+    }
+
+    // every goal of a point must be a goal of this plan
+    private async Task<ActionResult?> ForeignGoalsAsync(int workPlanId, ActivityRequest request)
+    {
+        var chosen = (request.Steps ?? [])
+            .SelectMany(step => step.Goals ?? [])
+            .Select(goal => goal.GoalId)
+            .OfType<int>()
+            .Distinct()
+            .ToList();
+        if (chosen.Count == 0)
+            return null;
+
+        var onPlan = await _context.Goals.CountAsync(g => g.WorkPlanId == workPlanId && chosen.Contains(g.Id));
+        if (onPlan == chosen.Count)
+            return null;
+
+        ModelState.AddModelError(nameof(ActivityRequest.Steps), "A goal of a point must be a goal of this plan.");
+        return ValidationProblem();
+    }
+
+    // every chosen person must be on the staff of this plan
+    private async Task<ActionResult?> ForeignStaffAsync(int workPlanId, ActivityRequest request)
+    {
+        var chosen = (request.Steps ?? [])
+            .Select(step => step.ResponsibleStaffId)
+            .Append(request.ResponsibleStaffId)
+            .OfType<int>()
+            .Distinct()
+            .ToList();
+        if (chosen.Count == 0)
+            return null;
+
+        var onPlan = await _context.StaffMembers
+            .CountAsync(s => s.WorkPlanId == workPlanId && chosen.Contains(s.Id));
+        if (onPlan == chosen.Count)
+            return null;
+
+        ModelState.AddModelError(nameof(ActivityRequest.ResponsibleStaffId), "The person must be on the staff of this plan.");
+        return ValidationProblem();
     }
 
     // new activity goes last in its start cell

@@ -20,7 +20,11 @@ export const workPlanKeys = {
   goals: (id: number) => ['workplans', id, 'goals'],
   coverage: (id: number) => ['workplans', id, 'coverage'],
   patrols: (id: number) => ['workplans', id, 'patrols'],
+  staff: (id: number) => ['workplans', id, 'staff'],
+  materials: (id: number) => ['workplans', id, 'materials'],
+  tasks: (id: number) => ['workplans', id, 'tasks'],
   activityGoals: (id: number, activityId: number) => ['workplans', id, 'activities', activityId, 'goals'],
+  attachments: (id: number, activityId: number) => ['workplans', id, 'activities', activityId, 'attachments'],
 }
 
 export function useWorkPlanSummary(id: number) {
@@ -80,11 +84,12 @@ export function useUpdatePlan(id: number) {
   })
 }
 
-export function useDeletePlan(id: number) {
+// the id comes with the call, so the plan list and the plan panel share one hook
+export function useDeletePlan() {
   const api = useApi()
   const refresh = useRefreshPlans()
   return useMutation({
-    mutationFn: () => api<void>(`/api/workplans/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => api<void>(`/api/workplans/${id}`, { method: 'DELETE' }),
     onSuccess: refresh,
   })
 }

@@ -34,15 +34,31 @@ export function useAddNote(planId: number) {
   })
 }
 
+function useRefreshReviews(planId: number) {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: reviewKeys.list(planId) })
+}
+
+// the note stays open, an empty text removes the answer
+export function useReplyNote(planId: number) {
+  const api = useApi()
+  const refresh = useRefreshReviews(planId)
+  return useMutation({
+    mutationFn: ({ noteId, reply }: { noteId: number; reply: string }) =>
+      api<ReviewNoteResponse>(`/api/workplans/${planId}/notes/${noteId}/reply`, {
+        method: 'PUT',
+        body: { reply: reply.trim() === '' ? null : reply },
+      }),
+    onSuccess: refresh,
+  })
+}
+
+// closing needs no text, the answer written before stays
 export function useAddressNote(planId: number) {
   const api = useApi()
-  const queryClient = useQueryClient()
+  const refresh = useRefreshReviews(planId)
   return useMutation({
-    mutationFn: ({ noteId, addressedNote }: { noteId: number; addressedNote: string }) =>
-      api<ReviewNoteResponse>(`/api/workplans/${planId}/notes/${noteId}/addressed`, {
-        method: 'PATCH',
-        body: { addressedNote: addressedNote.trim() === '' ? null : addressedNote },
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: reviewKeys.list(planId) }),
+    mutationFn: (noteId: number) => api<ReviewNoteResponse>(`/api/workplans/${planId}/notes/${noteId}/addressed`, { method: 'PATCH' }),
+    onSuccess: refresh,
   })
 }

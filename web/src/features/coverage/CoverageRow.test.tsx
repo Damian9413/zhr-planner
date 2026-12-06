@@ -27,4 +27,19 @@ describe('CoverageRow', () => {
       expect(screen.getByText(item.isCovered ? 'Pokryty' : 'Niepokryty')).toBeTruthy()
     })
   }
+
+  it('shows the description and the actions of the goal', () => {
+    render(
+      <ul>
+        <CoverageRow
+          goal={{ goalId: 1, name: 'Samodzielność', category: 'Scouting', weightSum: 4, percent: 40, isCovered: false }}
+          description="Każdy sam rozpala ogień"
+          actions={<button type="button">Edytuj</button>}
+        />
+      </ul>,
+    )
+
+    expect(screen.getByText('Każdy sam rozpala ogień')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Edytuj' })).toBeTruthy()
+  })
 })

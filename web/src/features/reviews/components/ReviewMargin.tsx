@@ -8,7 +8,7 @@ import { Card } from '../../../shared/ui/Card'
 import { Textarea } from '../../../shared/ui/Input'
 import { useAddNote } from '../api'
 import { isOpenTask, noteAnchorLabel, targetLabel, type NoteTarget } from '../notes'
-import { AddressForm } from './AddressForm'
+import { NoteAnswer } from './NoteAnswer'
 
 type ReviewMarginProps = {
   planId: number
@@ -77,13 +77,17 @@ function AddNoteForm({ planId, target, onResetTarget }: { planId: number; target
 }
 
 function Anchor({ note, onFocus }: { note: ReviewNoteResponse; onFocus: () => void }) {
-  if (note.date === null || note.block === null) return <span className="text-label-sm text-on-surface">{noteAnchorLabel(note)}</span>
+  // a note can be shown when its activity still exists or its cell is known
+  const canShow = note.activityId !== null || (note.date !== null && note.block !== null)
+  if (!canShow) return <span className="text-label-sm text-on-surface">{noteAnchorLabel(note)}</span>
   return (
     <button
       type="button"
       onClick={onFocus}
-      className="text-left text-label-sm text-on-surface underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      title="Pokaż w harmonogramie"
+      className="inline-flex items-center gap-1 text-left text-label-sm text-on-surface underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
+      <span className="material-symbols-outlined text-[14px] text-on-surface-muted" aria-hidden="true">my_location</span>
       {noteAnchorLabel(note)}
     </button>
   )
@@ -98,7 +102,7 @@ function OpenNote({ note, planId, canAddress, onFocus }: { note: ReviewNoteRespo
       </div>
       <p className="whitespace-pre-line text-body-md text-on-surface">{note.text}</p>
       <p className="text-label-sm text-status-changes">Do poprawy · {formatDate(note.createdAt)}</p>
-      {canAddress && <AddressForm planId={planId} noteId={note.id} />}
+      <NoteAnswer planId={planId} note={note} canAnswer={canAddress} />
     </li>
   )
 }

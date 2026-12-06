@@ -69,6 +69,7 @@ public class PatrolsController : ControllerBase
         {
             Name = request.Name,
             MemberCount = request.MemberCount!.Value,
+            LeaderName = request.LeaderName,
             Notes = request.Notes,
             WorkPlanId = workPlanId
         };
@@ -99,6 +100,7 @@ public class PatrolsController : ControllerBase
 
         patrol.Name = request.Name;
         patrol.MemberCount = request.MemberCount!.Value;
+        patrol.LeaderName = request.LeaderName;
         patrol.Notes = request.Notes;
         await _context.SaveChangesAsync();
 

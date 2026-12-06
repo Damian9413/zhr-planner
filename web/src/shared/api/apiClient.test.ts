@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiClient, toFieldName } from './apiClient'
+import { ApiError, apiBlob, apiClient, toFieldName } from './apiClient'
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 function mockFetch(response: Response) {
-  const fetchMock = vi.fn(async () => response)
+  const fetchMock = vi.fn<typeof fetch>(async () => response)
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -73,5 +73,25 @@ describe('apiClient', () => {
       apiClient('/api/workplans', { token: 'old-token', onUnauthorized }),
     ).rejects.toMatchObject({ status: 401 })
     expect(onUnauthorized).toHaveBeenCalledOnce()
+  })
+
+  it('sends a file as form data without the json content type', async () => {
+    const fetchMock = mockFetch(new Response(JSON.stringify({ id: 1 }), { status: 201 }))
+    const form = new FormData()
+    form.append('file', new Blob(['%PDF-']), 'plan.pdf')
+
+    await apiClient('/api/files', { method: 'POST', body: form, token: 'token' })
+
+    const init = fetchMock.mock.calls[0][1]
+    expect(init?.body).toBe(form)
+    expect(init?.headers).not.toHaveProperty('Content-Type')
+  })
+
+  it('downloads a file as a blob', async () => {
+    mockFetch(new Response('%PDF-1.7', { status: 200 }))
+
+    const blob = await apiBlob('/api/files/1', { token: 'token' })
+
+    expect(await blob.text()).toBe('%PDF-1.7')
   })
 })

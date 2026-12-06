@@ -18,11 +18,15 @@ public class Activity
     public string? Location { get; set; }
     public string? NeededItems { get; set; }
     public int HelperCount { get; set; }
-    public string ResponsiblePerson { get; set; } = string.Empty;
+    // free text for someone outside the staff list
+    public string? ResponsiblePerson { get; set; }
+    public int? ResponsibleStaffId { get; set; }
+    public StaffMember? ResponsibleStaff { get; set; }
     public string? SafetyNotes { get; set; }
     
     public int WorkPlanId { get; set; }
     public WorkPlan WorkPlan { get; set; } = null!;
     
     public ICollection<ActivityGoal> ActivityGoals { get; set; } = new List<ActivityGoal>();
+    public ICollection<ActivityStep> Steps { get; set; } = new List<ActivityStep>();
 }

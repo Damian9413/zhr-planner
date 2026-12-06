@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { PlanCapabilities } from '../../../shared/access/planAccess'
 import { formErrorText } from '../../../shared/api/formErrors'
+import { notesCountLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { Textarea } from '../../../shared/ui/Input'
@@ -24,14 +25,21 @@ const texts: Record<StatusAction, { button: string; title: string; body: string 
   },
 }
 
+// only a warning, the api allows sending with uncovered goals and open notes
+function SubmitWarning({ children }: { children: ReactNode }) {
+  return <p className="rounded-md border border-status-changes/40 bg-status-changes/10 px-3 py-2 text-body-md text-on-surface">{children}</p>
+}
+
 // buttons come only from planCapabilities, the backend still checks the move
 type StatusActionsProps = {
   planId: number
   capabilities: PlanCapabilities
   uncoveredGoals: number
+  openNotes: number
+  unansweredNotes: number
 }
 
-export function StatusActions({ planId, capabilities, uncoveredGoals }: StatusActionsProps) {
+export function StatusActions({ planId, capabilities, uncoveredGoals, openNotes, unansweredNotes }: StatusActionsProps) {
   const change = useChangeStatus(planId)
   const [action, setAction] = useState<StatusAction | null>(null)
   const [comment, setComment] = useState('')
@@ -71,10 +79,13 @@ export function StatusActions({ planId, capabilities, uncoveredGoals }: StatusAc
       >
         {action && <p className="text-body-md text-on-surface-muted">{texts[action].body}</p>}
         {action === 'submit' && uncoveredGoals > 0 && (
-          // only a warning, the api allows sending with uncovered goals
-          <p className="rounded-md border border-status-changes/40 bg-status-changes/10 px-3 py-2 text-body-md text-on-surface">
-            Niepokryte cele: {uncoveredGoals}. Możesz wysłać plan, ale komenda to zobaczy w raporcie pokrycia.
-          </p>
+          <SubmitWarning>Niepokryte cele: {uncoveredGoals}. Możesz wysłać plan, ale komenda to zobaczy w raporcie pokrycia.</SubmitWarning>
+        )}
+        {action === 'submit' && openNotes > 0 && (
+          <SubmitWarning>
+            Niezamknięte uwagi komendy: {notesCountLabel(openNotes)}
+            {unansweredNotes > 0 && `, w tym bez odpowiedzi: ${unansweredNotes}`}. Możesz wysłać plan, ale komenda zobaczy je jako otwarte.
+          </SubmitWarning>
         )}
         {action === 'request-changes' && (
           <Textarea
