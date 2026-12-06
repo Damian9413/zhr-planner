@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #b91c1c;
+  --color-on-primary: #ffffff;
+  --color-dark-surface: #121212;
+  --color-dark-surface-subtle: #1a1a1a;
+  --color-dark-surface-card: #1e1e1e;
+  --color-dark-on-surface: #f4f4f5;
+  --color-dark-on-surface-muted: #a1a1aa;
+  --color-dark-border: #2e2e32;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--font-weight: 500;
+
+  --radius-md: 14px;
+  --spacing-gutter-xl: 32px;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--color-dark-surface);
+  color: var(--color-dark-on-surface);
+  font-family: var(--font-body);
+}
+
+.material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
