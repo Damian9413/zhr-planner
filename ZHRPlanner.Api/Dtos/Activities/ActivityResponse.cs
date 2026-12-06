@@ -16,7 +16,9 @@ public record ActivityResponse(
     string? Location,
     string? NeededItems,
     int HelperCount,
-    string ResponsiblePerson,
+    string? ResponsiblePerson,
+    int? ResponsibleStaffId,
     string? SafetyNotes,
+    List<ActivityStepResponse> Steps,
     int WorkPlanId
 );

@@ -89,7 +89,9 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | POST | `/api/workplans/{id}/request-changes` | send it back for changes |
 | POST | `/api/workplans/{id}/approve` | approve |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/goals` | goals |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/activities` | activities with a responsible person (staff or free text) and a list of `steps` |
+| GET, POST | `/api/workplans/{id}/activities/{activityId}/attachments` | list PDF files, or send one as `multipart/form-data` field `file` (PDF only, up to 5 MB, 10 per activity) |
+| GET, DELETE | `/api/workplans/{id}/activities/{activityId}/attachments/{attachmentId}` | download or delete one file |
 | POST | `/api/workplans/{id}/activities/{activityId}/notes` | add a remark to an activity while the plan is submitted |
 | POST | `/api/workplans/{id}/notes` | add a remark to a cell (`date` + `block`) or to the whole plan |
 | GET | `/api/workplans/{id}/reviews` | review rounds, newest first |
@@ -98,6 +100,7 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | GET, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | one link and its weight |
 | GET | `/api/workplans/{id}/goal-coverage` | coverage percent |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | patrols, no personal names |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/staff` | adult staff of the trip: `Komendant`, `Obozny`, `Metodyczny` |
 | GET | `/api/workplans/{id}/summary` | plan summary |
 
 Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.

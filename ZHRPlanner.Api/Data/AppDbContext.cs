@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ZHRPlanner.Api.Domain.Entities;
+using ZHRPlanner.Api.Domain.Rules;
 
 namespace ZHRPlanner.Api.Data;
 
@@ -18,6 +19,9 @@ public class AppDbContext : DbContext
     public DbSet<Hufiec> Hufce { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<ReviewNote> ReviewNotes { get; set; } = null!;
+    public DbSet<StaffMember> StaffMembers { get; set; } = null!;
+    public DbSet<ActivityStep> ActivitySteps { get; set; } = null!;
+    public DbSet<ActivityAttachment> ActivityAttachments { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -152,6 +156,55 @@ public class AppDbContext : DbContext
             .ToTable(t => t.HasCheckConstraint(
                 "CK_Activities_Order",
                 "\"Order\" >= 0"));
+
+        // a removed staff member leaves the activity without a person
+        modelBuilder.Entity<Activity>()
+            .HasOne(a => a.ResponsibleStaff)
+            .WithMany()
+            .HasForeignKey(a => a.ResponsibleStaffId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // StaffMember
+        modelBuilder.Entity<StaffMember>()
+            .Property(s => s.Name)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<StaffMember>()
+            .Property(s => s.Role)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        // the same name cannot repeat in one plan staff
+        modelBuilder.Entity<StaffMember>()
+            .HasIndex(s => new { s.WorkPlanId, s.Name })
+            .IsUnique();
+
+        // ActivityStep
+        modelBuilder.Entity<ActivityStep>()
+            .Property(s => s.Text)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<ActivityAttachment>()
+            .Property(a => a.FileName)
+            .HasMaxLength(AttachmentRules.MaxNameLength);
+
+        // files go away together with their activity
+        modelBuilder.Entity<ActivityAttachment>()
+            .HasOne(a => a.Activity)
+            .WithMany()
+            .HasForeignKey(a => a.ActivityId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ActivityStep>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_ActivitySteps_Order",
+                "\"Order\" >= 0"));
+
+        modelBuilder.Entity<ActivityStep>()
+            .HasOne(s => s.ResponsibleStaff)
+            .WithMany()
+            .HasForeignKey(s => s.ResponsibleStaffId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // Patrol
         modelBuilder.Entity<Patrol>()

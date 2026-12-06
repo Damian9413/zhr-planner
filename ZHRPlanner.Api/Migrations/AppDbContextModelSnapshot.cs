@@ -65,9 +65,11 @@ namespace ZHRPlanner.Api.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("ResponsiblePerson")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ResponsibleStaffId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SafetyNotes")
                         .HasMaxLength(1000)
@@ -89,12 +91,47 @@ namespace ZHRPlanner.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ResponsibleStaffId");
+
                     b.HasIndex("WorkPlanId");
 
                     b.ToTable("Activities", t =>
                         {
                             t.HasCheckConstraint("CK_Activities_Order", "\"Order\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.ToTable("ActivityAttachments");
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityGoal", b =>
@@ -115,6 +152,40 @@ namespace ZHRPlanner.Api.Migrations
                     b.ToTable("ActivityGoals", t =>
                         {
                             t.HasCheckConstraint("CK_ActivityGoals_Weight", "\"Weight\" >= 1 AND \"Weight\" <= 5");
+                        });
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ResponsibleStaffId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("ResponsibleStaffId");
+
+                    b.ToTable("ActivitySteps", t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivitySteps_Order", "\"Order\" >= 0");
                         });
                 });
 
@@ -266,6 +337,35 @@ namespace ZHRPlanner.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.StaffMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("WorkPlanId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkPlanId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("StaffMembers");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
                 {
                     b.Property<int>("Id")
@@ -384,13 +484,31 @@ namespace ZHRPlanner.Api.Migrations
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Activity", b =>
                 {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.StaffMember", "ResponsibleStaff")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.WorkPlan", "WorkPlan")
                         .WithMany("Activities")
                         .HasForeignKey("WorkPlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("ResponsibleStaff");
+
                     b.Navigation("WorkPlan");
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityAttachment", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityGoal", b =>
@@ -410,6 +528,24 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("Activity");
 
                     b.Navigation("Goal");
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityStep", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.Activity", "Activity")
+                        .WithMany("Steps")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.StaffMember", "ResponsibleStaff")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("ResponsibleStaff");
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Goal", b =>
@@ -460,6 +596,17 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("WorkPlan");
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.StaffMember", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.WorkPlan", "WorkPlan")
+                        .WithMany()
+                        .HasForeignKey("WorkPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WorkPlan");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
                 {
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.Hufiec", "Hufiec")
@@ -500,6 +647,8 @@ namespace ZHRPlanner.Api.Migrations
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Activity", b =>
                 {
                     b.Navigation("ActivityGoals");
+
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Goal", b =>
