@@ -103,6 +103,27 @@ public class ReviewNotesController : ControllerBase
         int id,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AddressReviewNoteRequest? request)
     {
+        var denied = await CannotAnswerAsync(workPlanId);
+        if (denied is not null)
+            return denied;
+
+        return NoteResult(await _notes.AddressAsync(workPlanId, id, request?.AddressedNote));
+    }
+
+    // the note stays open, komenda sees the answer at once
+    [HttpPut("notes/{id:int}/reply")]
+    [Authorize(Roles = AppRoles.Druzynowy)]
+    public async Task<ActionResult<ReviewNoteResponse>> Reply(int workPlanId, int id, ReplyReviewNoteRequest request)
+    {
+        var denied = await CannotAnswerAsync(workPlanId);
+        if (denied is not null)
+            return denied;
+
+        return NoteResult(await _notes.ReplyAsync(workPlanId, id, request.Reply));
+    }
+
+    private async Task<ActionResult?> CannotAnswerAsync(int workPlanId)
+    {
         var denied = await _access.Reading(User, workPlanId);
         if (denied is not null)
             return denied;
@@ -111,20 +132,20 @@ public class ReviewNotesController : ControllerBase
         if (plan is null)
             return NotFound();
 
-        var user = CurrentUser.From(User);
-        if (!ReviewNoteRules.CanAddress(user.Role, plan.Status))
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be marked done only while changes were requested");
+        if (!ReviewNoteRules.CanAddress(CurrentUser.From(User).Role, plan.Status))
+            return ApiProblems.Of(StatusCodes.Status409Conflict, "A note can be answered or closed only while changes were requested");
 
-        var result = await _notes.AddressAsync(workPlanId, id, request?.AddressedNote);
-        if (result.Status == ReviewNoteAddressStatus.Missing)
-            return NotFound();
+        return null;
+    }
 
-        if (result.Status == ReviewNoteAddressStatus.AlreadyAddressed)
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "This note is already addressed");
-
-        if (result.Status == ReviewNoteAddressStatus.RoundComment)
-            return ApiProblems.Of(StatusCodes.Status409Conflict, "A round comment cannot be marked as addressed");
-
-        return Ok(result.Note!.ToResponse());
+    private ActionResult<ReviewNoteResponse> NoteResult(ReviewNoteAddressResult result)
+    {
+        return result.Status switch
+        {
+            ReviewNoteAddressStatus.Missing => NotFound(),
+            ReviewNoteAddressStatus.AlreadyAddressed => ApiProblems.Of(StatusCodes.Status409Conflict, "This note is already addressed"),
+            ReviewNoteAddressStatus.RoundComment => ApiProblems.Of(StatusCodes.Status409Conflict, "A round comment cannot be answered or closed"),
+            _ => Ok(result.Note!.ToResponse())
+        };
     }
 }

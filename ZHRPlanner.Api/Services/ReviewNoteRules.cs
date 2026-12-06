@@ -11,7 +11,7 @@ public static class ReviewNoteRules
             && (status == WorkPlanStatus.Submitted || status == WorkPlanStatus.ChangesRequest);
     }
 
-    // address a note only after changes were requested
+    // answer or close a note only after changes were requested
     public static bool CanAddress(UserRole role, WorkPlanStatus status)
     {
         return role == UserRole.Druzynowy && status == WorkPlanStatus.ChangesRequest;
