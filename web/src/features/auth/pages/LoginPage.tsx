@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { AppLogo } from '../../../components/AppLogo'
 import { ApiError, apiClient } from '../../../shared/api/apiClient'
 import type { LoginResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { Button } from '../../../shared/ui/Button'
+import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Input } from '../../../shared/ui/Input'
+import { AuthLayout } from '../components/AuthLayout'
 
 const devAccounts = [
   { label: 'Drużynowy', email: 'druzynowy@example.com', password: 'dev-druzynowy' },
@@ -50,14 +52,8 @@ export function LoginPage() {
 
   if (session) return <Navigate to="/" replace />
 
-  // the login keeps the dark look because the logo has light text
   return (
-    <div data-theme="dark" className="grid min-h-svh grid-cols-1 bg-surface font-body text-on-surface lg:grid-cols-12">
-      <aside className="relative hidden min-h-svh overflow-hidden lg:col-span-5 lg:block">
-        <img src="/ognisko.jpg" alt="Ognisko w lesie" className="absolute inset-0 h-full w-full object-cover" />
-      </aside>
-
-      <main className="flex items-center justify-center bg-surface p-gutter-xl lg:col-span-7">
+    <AuthLayout>
         <form onSubmit={handleSubmit} className="flex w-full max-w-[420px] flex-col gap-8">
           <AppLogo />
           <div className="flex flex-col gap-1.5">
@@ -92,12 +88,13 @@ export function LoginPage() {
               {pending ? 'Logowanie...' : 'Zaloguj się'}
             </Button>
             <div className="grid grid-cols-2 gap-3">
-              {['Załóż konto', 'Resetuj hasło'].map((label) => (
-                <Button key={label} variant="secondary" disabled className="flex-col gap-0 py-2 text-on-surface-muted">
-                  {label}
-                  <span className="text-label-sm font-normal">wkrótce</span>
-                </Button>
-              ))}
+              <Link to="/rejestracja" className={buttonClass('secondary', 'py-2')}>
+                Załóż konto
+              </Link>
+              <Button variant="secondary" disabled className="flex-col gap-0 py-2 text-on-surface-muted">
+                Resetuj hasło
+                <span className="text-label-sm font-normal">wkrótce</span>
+              </Button>
             </div>
           </div>
 
@@ -132,7 +129,6 @@ export function LoginPage() {
             </div>
           )}
         </form>
-      </main>
-    </div>
+    </AuthLayout>
   )
 }

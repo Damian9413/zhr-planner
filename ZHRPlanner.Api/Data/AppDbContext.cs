@@ -81,6 +81,14 @@ public class AppDbContext : DbContext
             .Property(u => u.Role)
             .HasConversion<string>();
 
+        modelBuilder.Entity<User>()
+            .Property(u => u.DisplayName)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<User>()
+            .Property(u => u.Nickname)
+            .HasMaxLength(50);
+
         // WorkPlan
         modelBuilder.Entity<WorkPlan>()
             .Property(wp => wp.Name)

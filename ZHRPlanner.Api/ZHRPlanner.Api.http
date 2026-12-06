@@ -29,6 +29,94 @@ Content-Type: application/json
   "password": "zle-haslo"
 }
 
+### załóż konto (każdy) → 201, drugi raz → 409; konto nie widzi planów, dopóki komenda nie da drużyny
+# @name register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "nowy@example.com",
+  "displayName": "Jan Nowak",
+  "password": "haslo-nowego"
+}
+
+### za krótkie hasło → 400 na Password
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "krotkie@example.com",
+  "displayName": "Ktoś",
+  "password": "123"
+}
+
+### moje konto → 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### zmień nazwę i pseudonim → 200
+PUT {{host}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "displayName": "Drużynowy Ognia",
+  "nickname": "Wilk"
+}
+
+### złe obecne hasło → 400 na CurrentPassword (dobre → 204)
+POST {{host}}/api/auth/change-password
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "zle-haslo",
+  "newPassword": "nowe-haslo-123"
+}
+
+### konta czekające na drużynę, tylko komenda i komendant → 200 (drużynowy → 403)
+GET {{host}}/api/users?unassigned=true
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### przypisz nowe konto do drużyny 1 → 200, działa po ponownym logowaniu tej osoby
+PUT {{host}}/api/users/{{register.response.body.$.id}}
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "displayName": "Jan Nowak",
+  "role": "Druzynowy",
+  "troopId": 1,
+  "hufiecId": null
+}
+
+### drużynowy z hufcem zamiast drużyny → 400 na Role
+POST {{host}}/api/users
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "email": "zle-miejsce@example.com",
+  "displayName": "Zły przydział",
+  "password": "haslo-startowe",
+  "role": "Druzynowy",
+  "troopId": null,
+  "hufiecId": 1
+}
+
+### zablokuj konto → 200, logowanie tej osoby → 401
+PATCH {{host}}/api/users/{{register.response.body.$.id}}/active
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### usuń konto bez historii → 204 (konto, które dodawało uwagi → 409)
+DELETE {{host}}/api/users/{{register.response.body.$.id}}
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
 ### drużyna, tylko komenda hufca → 201
 POST {{host}}/api/troops
 Authorization: Bearer {{loginKomenda.response.body.$.token}}

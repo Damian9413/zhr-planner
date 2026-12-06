@@ -166,6 +166,57 @@ export type TroopResponse = {
   hufiecId: number
 }
 
+export type TroopRequest = {
+  shortName: string
+  fullName: string | null
+  hufiecId: number
+}
+
+export type HufiecResponse = {
+  id: number
+  name: string
+}
+
+export type UserResponse = {
+  id: number
+  email: string
+  displayName: string
+  nickname: string | null
+  role: UserRole
+  troopId: number | null
+  hufiecId: number | null
+  isActive: boolean
+  createdAt: string
+}
+
+export type RegisterRequest = {
+  email: string
+  displayName: string
+  password: string
+}
+
+export type UpdateProfileRequest = {
+  displayName: string
+  nickname: string | null
+}
+
+export type ChangePasswordRequest = {
+  currentPassword: string
+  newPassword: string
+}
+
+export type UpdateUserRequest = {
+  displayName: string
+  role: UserRole
+  troopId: number | null
+  hufiecId: number | null
+}
+
+export type CreateUserRequest = UpdateUserRequest & {
+  email: string
+  password: string
+}
+
 export type WorkPlanResponse = {
   id: number
   status: WorkPlanStatus

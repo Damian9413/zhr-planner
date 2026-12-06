@@ -22,6 +22,12 @@ public static class TestApi
     public static Task<HttpClient> KomendaAsync(ApiFactory factory) =>
         LoginAsync(factory, "komenda@example.com", "dev-komenda");
 
+    public static Task<HttpClient> KomendantAsync(ApiFactory factory) =>
+        LoginAsync(factory, "komendant@example.com", "dev-komendant");
+
+    // every test makes its own accounts, so emails never clash between tests
+    public static string UniqueEmail() => $"user-{Guid.NewGuid():N}@example.com";
+
     // log in like the browser and keep the token on the client
     public static async Task<HttpClient> LoginAsync(ApiFactory factory, string email, string password)
     {
