@@ -1,13 +1,39 @@
 import { useState, type FormEvent } from 'react'
 import { AppLogo } from '../../../components/AppLogo'
+import { apiFetch } from '../api'
 
-export function LoginPage() {
+type LoginPageProps = {
+  onLogin: (token: string) => void
+}
+
+export function LoginPage({ onLogin }: LoginPageProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    setError('')
+    setPending(true)
+    const result = await apiFetch<{ token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+    setPending(false)
+
+    if (result === null) {
+      setError('Zły email albo hasło.')
+      return
+    }
+
+    if (!result.ok) {
+      setError(result.status === 0 ? 'API nie odpowiada.' : 'Nie udało się zalogować.')
+      return
+    }
+
+    onLogin(result.data.token)
   }
 
   return (
@@ -65,11 +91,13 @@ export function LoginPage() {
                 </button>
               </div>
             </div>
+            {error !== '' && <p className="text-body-md text-orange-300">{error}</p>}
             <button
               type="submit"
-              className="mt-2 w-full rounded-md bg-primary px-4 py-3 text-label-lg text-on-primary hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              disabled={pending}
+              className="mt-2 w-full rounded-md bg-primary px-4 py-3 text-label-lg text-on-primary hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
             >
-              Zaloguj się
+              {pending ? 'Logowanie...' : 'Zaloguj się'}
             </button>
             <div className="grid grid-cols-2 gap-3">
               <button

@@ -48,3 +48,8 @@ body {
   color: var(--color-dark-on-surface);
   font-family: var(--font-body);
 }
+
+.material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
