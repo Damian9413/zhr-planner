@@ -12,6 +12,7 @@ import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { Input, Select, Textarea } from '../../../shared/ui/Input'
+import { ActivityGoals } from '../../goals/components/ActivityGoals'
 import { useActivities, useWorkPlan } from '../../workplans/api'
 import { scheduleBlocks } from '../../workplans/schedule'
 import { useDeleteActivity, useSaveActivity } from '../api'
@@ -162,7 +163,12 @@ export function ActivityFormPage() {
   } else {
     const date = searchParams.get('data') ?? plan.startDate
     const defaults = activity ? activityToForm(activity) : emptyActivity(date, readBlock(searchParams.get('blok')))
-    content = <ActivityForm plan={plan} activity={activity} defaults={defaults} />
+    content = (
+      <>
+        <ActivityForm plan={plan} activity={activity} defaults={defaults} />
+        {activity && <ActivityGoals planId={plan.id} activityId={activity.id} />}
+      </>
+    )
   }
 
   return (

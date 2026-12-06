@@ -1,4 +1,18 @@
-import type { ScheduleBlock, TripType, UserRole, WorkPlanStatus } from '../api/types'
+import type { GoalCategory, ScheduleBlock, TripType, UserRole, WorkPlanStatus } from '../api/types'
+
+export const goalCategoryLabel: Record<GoalCategory, string> = {
+  Scouting: 'harcerski',
+  Methodological: 'metodyczny',
+  Staff: 'kadrowy',
+}
+
+export const goalCategoryHeading: Record<GoalCategory, string> = {
+  Scouting: 'Cele harcerskie',
+  Methodological: 'Cele metodyczne',
+  Staff: 'Cele kadrowe',
+}
+
+export const goalCategories: GoalCategory[] = ['Scouting', 'Methodological', 'Staff']
 
 export const scheduleBlockLabel: Record<ScheduleBlock, string> = {
   First: 'I blok',
