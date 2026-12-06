@@ -23,6 +23,8 @@ const allowed: Record<keyof PlanCapabilities, string[]> = {
   canAddNote: ['KomendaHufca:Submitted', 'KomendaHufca:ChangesRequest'],
   canAddressNote: ['Druzynowy:ChangesRequest'],
   canDelete: ['Druzynowy:Draft'],
+  canAddTask: ['Druzynowy:Draft', 'Druzynowy:ChangesRequest'],
+  canChangeTask: ['Druzynowy:Draft', 'Druzynowy:Submitted', 'Druzynowy:ChangesRequest', 'Druzynowy:Approved'],
 }
 
 const names: (keyof PlanCapabilities)[] = [
@@ -33,6 +35,8 @@ const names: (keyof PlanCapabilities)[] = [
   'canAddNote',
   'canAddressNote',
   'canDelete',
+  'canAddTask',
+  'canChangeTask',
 ]
 
 describe('planCapabilities', () => {

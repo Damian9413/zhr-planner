@@ -10,13 +10,47 @@ export type GoalCategory = 'Scouting' | 'Methodological' | 'Staff'
 
 export type StaffRole = 'Komendant' | 'Obozny' | 'Metodyczny'
 
+export type StaffColor = 'Red' | 'Orange' | 'Amber' | 'Green' | 'Teal' | 'Blue' | 'Violet' | 'Pink'
+
 export type StaffMemberRequest = {
   name: string
   role: StaffRole
+  color: StaffColor
 }
 
 export type StaffMemberResponse = StaffMemberRequest & {
   id: number
+  workPlanId: number
+}
+
+export type StaffTaskRequest = {
+  text: string
+  staffMemberId: number
+  activityId: number | null
+}
+
+export type StaffTaskResponse = StaffTaskRequest & {
+  id: number
+  isDone: boolean
+  createdAt: string
+  workPlanId: number
+}
+
+export type MaterialKind = 'Note' | 'Link' | 'File'
+
+export type MaterialRequest = {
+  kind: MaterialKind
+  title: string
+  text: string | null
+  url: string | null
+}
+
+export type MaterialResponse = MaterialRequest & {
+  id: number
+  fileName: string | null
+  contentType: string | null
+  sizeBytes: number | null
+  createdAt: string
   workPlanId: number
 }
 

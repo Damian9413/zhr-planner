@@ -1,12 +1,12 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import { formErrorText, serverFieldErrors } from '../../shared/api/formErrors'
 import type { AttachmentResponse } from '../../shared/api/types'
+import { fileProblem, MAX_FILE_MB } from '../../shared/format/fileCheck'
 import { formatFileSize } from '../../shared/format/labels'
 import { Button } from '../../shared/ui/Button'
-import { buttonClass } from '../../shared/ui/buttonClass'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
+import { FileButton } from '../../shared/ui/FileButton'
 import { useAttachments, useDeleteAttachment, useDownloadAttachment, useUploadAttachment } from './api'
-import { attachmentProblem, MAX_ATTACHMENT_MB } from './attachmentCheck'
 
 type AttachmentListProps = {
   planId: number
@@ -26,12 +26,9 @@ export function AttachmentList({ planId, activityId, canEdit }: AttachmentListPr
   const uploadError = localProblem ?? serverFieldErrors(upload.error)[0]?.[1] ?? formErrorText(upload.error)
   const downloadError = formErrorText(download.error)
 
-  function onPick(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  function onPick(file: File) {
     upload.reset()
-    const problem = attachmentProblem(file)
+    const problem = fileProblem(file, ['.pdf'], 'Dodaj plik PDF.')
     setLocalProblem(problem)
     if (!problem) upload.mutate(file)
   }
@@ -43,19 +40,10 @@ export function AttachmentList({ planId, activityId, canEdit }: AttachmentListPr
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-headline-md">Załączniki</h3>
         {canEdit && (
-          <label
-            className={buttonClass(
-              'secondary',
-              'cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary',
-            )}
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
-            {upload.isPending ? 'Wysyłanie…' : 'Dodaj PDF'}
-            <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={upload.isPending} onChange={onPick} />
-          </label>
+          <FileButton label="Dodaj PDF" accept="application/pdf,.pdf" pending={upload.isPending} onPick={onPick} />
         )}
       </div>
-      {canEdit && <p className="text-label-sm text-on-surface-muted">Mapa, regulamin gry albo karta pracy. PDF do {MAX_ATTACHMENT_MB} MB.</p>}
+      {canEdit && <p className="text-label-sm text-on-surface-muted">Mapa, regulamin gry albo karta pracy. PDF do {MAX_FILE_MB} MB.</p>}
       {uploadError && <p className="text-body-md text-status-changes">{uploadError}</p>}
       {downloadError && <p className="text-body-md text-status-changes">{downloadError}</p>}
 

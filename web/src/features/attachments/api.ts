@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AttachmentResponse } from '../../shared/api/types'
+import { saveBlob } from '../../shared/api/saveBlob'
 import { useApi, useApiBlob } from '../../shared/auth/useApi'
 import { workPlanKeys } from '../workplans/api'
 
@@ -47,13 +48,7 @@ export function useDownloadAttachment(planId: number, activityId: number) {
   const download = useApiBlob()
   return useMutation({
     mutationFn: async (attachment: AttachmentResponse) => {
-      const blob = await download(`${attachmentsPath(planId, activityId)}/${attachment.id}`)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = attachment.fileName
-      link.click()
-      URL.revokeObjectURL(url)
+      saveBlob(await download(`${attachmentsPath(planId, activityId)}/${attachment.id}`), attachment.fileName)
     },
   })
 }

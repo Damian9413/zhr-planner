@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { noteHint } from '../../../shared/access/planAccess'
 import type { ReviewNoteResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { Card } from '../../../shared/ui/Card'
+import { usePanelParam } from '../../../shared/ui/usePanelParam'
 import { ActivityDrawer } from '../../activities/components/ActivityDrawer'
 import { useReviews } from '../../reviews/api'
 import { ReviewMargin } from '../../reviews/components/ReviewMargin'
 import { isOpenTask, type NoteTarget } from '../../reviews/notes'
 import { useStaff } from '../../staff/api'
-import { staffNames } from '../../staff/staffNames'
+import { StaffLegend } from '../../staff/components/StaffLegend'
+import { staffById } from '../../staff/staffLookup'
 import { useActivities } from '../api'
 import { ScheduleGrid } from '../components/ScheduleGrid'
 import { usePlanContext } from '../planContext'
@@ -21,17 +22,15 @@ export function ScheduleTab() {
   const activitiesQuery = useActivities(plan.id)
   const reviewsQuery = useReviews(plan.id)
   const staff = useStaff(plan.id).data ?? []
-  const [searchParams, setSearchParams] = useSearchParams()
+  const panel = usePanelParam('zajecia', ['data', 'blok'])
   const [target, setTarget] = useState<NoteTarget>({ kind: 'plan' })
   const [focusedCell, setFocusedCell] = useState<string | null>(null)
   const rounds = reviewsQuery.data ?? []
   const activities = activitiesQuery.data ?? []
-  // the open panel lives in the url, so back closes it and a refresh keeps it
-  const panelParam = searchParams.get('zajecia')
-  const openActivity = activities.find((activity) => String(activity.id) === panelParam)
+  const openActivity = activities.find((activity) => String(activity.id) === panel.value)
   const newAt =
-    panelParam === 'nowe' && capabilities.canEdit
-      ? { date: searchParams.get('data') ?? plan.startDate, block: parseBlock(searchParams.get('blok')) }
+    panel.value === 'nowe' && capabilities.canEdit
+      ? { date: panel.params.get('data') ?? plan.startDate, block: parseBlock(panel.params.get('blok')) }
       : undefined
 
   // open notes per cell, taken from the api data
@@ -48,37 +47,25 @@ export function ScheduleTab() {
     document.getElementById(`cell-${note.date}-${note.block}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  function closeCard() {
-    setSearchParams({})
-  }
-
   function openActivityPanel(activityId: number) {
-    setSearchParams({ zajecia: String(activityId) })
+    panel.open(String(activityId))
   }
 
   function noteToOpenActivity() {
     if (openActivity) setTarget({ kind: 'activity', activityId: openActivity.id, name: openActivity.name })
-    closeCard()
+    panel.close()
   }
 
   return (
     <>
-      {(plan.dailySchedule || plan.characteristics) && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {plan.dailySchedule && (
-            <Card className="p-4">
-              <h2 className="text-label-lg">Plan dnia</h2>
-              <p className="mt-1.5 whitespace-pre-line text-body-md text-on-surface-muted">{plan.dailySchedule}</p>
-            </Card>
-          )}
-          {plan.characteristics && (
-            <Card className="p-4">
-              <h2 className="text-label-lg">Charakterystyka drużyny</h2>
-              <p className="mt-1.5 whitespace-pre-line text-body-md text-on-surface-muted">{plan.characteristics}</p>
-            </Card>
-          )}
-        </div>
+      {plan.dailySchedule && (
+        <Card className="p-4">
+          <h2 className="text-label-lg">Plan dnia</h2>
+          <p className="mt-1.5 whitespace-pre-line text-body-md text-on-surface-muted">{plan.dailySchedule}</p>
+        </Card>
       )}
+
+      <StaffLegend staff={staff} />
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <ScheduleGrid
@@ -92,7 +79,7 @@ export function ScheduleTab() {
           canEdit={capabilities.canEdit}
           target={target}
           focusedCell={focusedCell}
-          staffNames={staffNames(staff)}
+          staffById={staffById(staff)}
           onSelect={setTarget}
           onOpen={openActivityPanel}
         />
@@ -109,13 +96,13 @@ export function ScheduleTab() {
 
       {(openActivity || newAt) && (
         <ActivityDrawer
-          key={panelParam}
+          key={panel.value}
           plan={plan}
           activity={openActivity}
           newAt={newAt}
           staff={staff}
           capabilities={capabilities}
-          onClose={closeCard}
+          onClose={panel.close}
           onCreated={openActivityPanel}
           onNote={noteToOpenActivity}
         />

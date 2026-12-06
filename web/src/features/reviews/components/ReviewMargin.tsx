@@ -8,7 +8,7 @@ import { Card } from '../../../shared/ui/Card'
 import { Textarea } from '../../../shared/ui/Input'
 import { useAddNote } from '../api'
 import { isOpenTask, noteAnchorLabel, targetLabel, type NoteTarget } from '../notes'
-import { AddressForm } from './AddressForm'
+import { NoteAnswer } from './NoteAnswer'
 
 type ReviewMarginProps = {
   planId: number
@@ -98,7 +98,7 @@ function OpenNote({ note, planId, canAddress, onFocus }: { note: ReviewNoteRespo
       </div>
       <p className="whitespace-pre-line text-body-md text-on-surface">{note.text}</p>
       <p className="text-label-sm text-status-changes">Do poprawy · {formatDate(note.createdAt)}</p>
-      {canAddress && <AddressForm planId={planId} noteId={note.id} />}
+      <NoteAnswer planId={planId} note={note} canAnswer={canAddress} />
     </li>
   )
 }

@@ -3,6 +3,11 @@ import type { TripType, UpdateWorkPlanRequest, WorkPlanResponse } from '../../sh
 
 const tripTypes: [TripType, ...TripType[]] = ['WinterCamp', 'ScoutCamp', 'JuniorScoutCamp', 'WeekendCamp', 'Expedition']
 
+const characteristicsField = z.string().max(2000, 'Maksymalnie 2000 znaków.')
+
+// the characteristics are edited alone in the notes tab
+export const characteristicsSchema = z.object({ characteristics: characteristicsField })
+
 // same limits as CreateWorkPlanRequest and UpdateWorkPlanRequest
 export const planSchema = z
   .object({
@@ -12,7 +17,7 @@ export const planSchema = z
     endDate: z.string().min(1, 'Podaj datę końca.'),
     location: z.string().max(200, 'Maksymalnie 200 znaków.'),
     dailySchedule: z.string().max(4000, 'Maksymalnie 4000 znaków.'),
-    characteristics: z.string().max(2000, 'Maksymalnie 2000 znaków.'),
+    characteristics: characteristicsField,
   })
   // a trip cannot last one day, like EndAfterStart in the api
   .refine((values) => !values.startDate || !values.endDate || values.startDate < values.endDate, {
@@ -47,6 +52,11 @@ export function planToForm(plan: WorkPlanResponse): PlanFormValues {
     dailySchedule: plan.dailySchedule ?? '',
     characteristics: plan.characteristics ?? '',
   }
+}
+
+// a small edit sends the whole plan back with only the characteristics changed
+export function planWithCharacteristics(plan: WorkPlanResponse, characteristics: string): UpdateWorkPlanRequest {
+  return formToPlanRequest({ ...planToForm(plan), characteristics })
 }
 
 export function formToPlanRequest(values: z.output<typeof planSchema>): UpdateWorkPlanRequest {

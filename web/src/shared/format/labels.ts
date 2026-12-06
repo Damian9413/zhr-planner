@@ -1,4 +1,4 @@
-import type { GoalCategory, ScheduleBlock, StaffRole, TripType, UserRole, WorkPlanStatus } from '../api/types'
+import type { GoalCategory, ScheduleBlock, StaffColor, StaffRole, TripType, UserRole, WorkPlanStatus } from '../api/types'
 
 export const staffRoleLabel: Record<StaffRole, string> = {
   Komendant: 'Komendant',
@@ -7,6 +7,19 @@ export const staffRoleLabel: Record<StaffRole, string> = {
 }
 
 export const staffRoles: StaffRole[] = ['Komendant', 'Obozny', 'Metodyczny']
+
+export const staffColorLabel: Record<StaffColor, string> = {
+  Red: 'czerwony',
+  Orange: 'pomarańczowy',
+  Amber: 'żółty',
+  Green: 'zielony',
+  Teal: 'morski',
+  Blue: 'niebieski',
+  Violet: 'fioletowy',
+  Pink: 'różowy',
+}
+
+export const staffColors: StaffColor[] = ['Red', 'Orange', 'Amber', 'Green', 'Teal', 'Blue', 'Violet', 'Pink']
 
 export const goalCategoryLabel: Record<GoalCategory, string> = {
   Scouting: 'harcerski',

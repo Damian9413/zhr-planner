@@ -14,6 +14,14 @@
   --status-review: #7dd3fc;
   --status-changes: #fb923c;
   --status-approved: #34d399;
+  --staff-red: #f87171;
+  --staff-orange: #fb923c;
+  --staff-amber: #fbbf24;
+  --staff-green: #4ade80;
+  --staff-teal: #2dd4bf;
+  --staff-blue: #60a5fa;
+  --staff-violet: #a78bfa;
+  --staff-pink: #f472b6;
 }
 
 [data-theme="light"] {
@@ -28,6 +36,14 @@
   --status-review: #0369a1;
   --status-changes: #c2410c;
   --status-approved: #047857;
+  --staff-red: #dc2626;
+  --staff-orange: #ea580c;
+  --staff-amber: #d97706;
+  --staff-green: #16a34a;
+  --staff-teal: #0d9488;
+  --staff-blue: #2563eb;
+  --staff-violet: #7c3aed;
+  --staff-pink: #db2777;
 }
 
 @theme inline {
@@ -41,6 +57,14 @@
   --color-status-review: var(--status-review);
   --color-status-changes: var(--status-changes);
   --color-status-approved: var(--status-approved);
+  --color-staff-red: var(--staff-red);
+  --color-staff-orange: var(--staff-orange);
+  --color-staff-amber: var(--staff-amber);
+  --color-staff-green: var(--staff-green);
+  --color-staff-teal: var(--staff-teal);
+  --color-staff-blue: var(--staff-blue);
+  --color-staff-violet: var(--staff-violet);
+  --color-staff-pink: var(--staff-pink);
 }
 
 @theme {

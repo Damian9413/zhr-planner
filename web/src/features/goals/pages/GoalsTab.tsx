@@ -7,9 +7,11 @@ import { Button } from '../../../shared/ui/Button'
 import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { panelItem, usePanelParam } from '../../../shared/ui/usePanelParam'
 import { COVERAGE_THRESHOLD } from '../../coverage/coverage'
 import { CoverageRow } from '../../coverage/CoverageRow'
 import { usePlanContext } from '../../workplans/planContext'
+import { GoalPanel } from '../components/GoalPanel'
 import { useCoverage, useDeleteGoal, useGoals } from '../api'
 
 // goals and their coverage on one tab, the api still counts the coverage
@@ -22,6 +24,8 @@ export function GoalsTab() {
   const rows = coverage.data ?? []
   const goalById = new Map((goals.data ?? []).map((goal) => [goal.id, goal]))
   const covered = rows.filter((row) => row.isCovered).length
+  const panel = usePanelParam('cel')
+  const editing = panelItem(panel.value, goals.data ?? [])
 
   return (
     <>
@@ -36,7 +40,7 @@ export function GoalsTab() {
             </p>
           )}
           {capabilities.canEdit && (
-            <Link to={`/plany/${plan.id}/cele/nowy`} className={buttonClass('primary')}>
+            <Link to="?cel=nowy" className={buttonClass('primary')}>
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
               Dodaj cel
             </Link>
@@ -65,7 +69,7 @@ export function GoalsTab() {
                       capabilities.canEdit &&
                       goal && (
                         <>
-                          <Link to={`/plany/${plan.id}/cele/${goal.id}`} className={buttonClass('ghost')}>
+                          <Link to={`?cel=${goal.id}`} className={buttonClass('ghost')}>
                             Edytuj
                           </Link>
                           <Button variant="ghost" onClick={() => setToDelete(goal)}>
@@ -81,6 +85,8 @@ export function GoalsTab() {
           </Card>
         )
       })}
+
+      {capabilities.canEdit && editing.isOpen && <GoalPanel key={panel.value} planId={plan.id} goal={editing.item} onClose={panel.close} />}
 
       <ConfirmDialog
         open={toDelete !== null}

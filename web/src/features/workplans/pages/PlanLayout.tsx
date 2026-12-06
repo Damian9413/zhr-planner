@@ -3,13 +3,15 @@ import { planCapabilities } from '../../../shared/access/planAccess'
 import { ApiError } from '../../../shared/api/apiClient'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
-import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { cx } from '../../../shared/ui/cx'
+import { Button } from '../../../shared/ui/Button'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { usePanelParam } from '../../../shared/ui/usePanelParam'
 import { useCoverage } from '../../goals/api'
 import { useTroops } from '../../troop/api'
 import { useWorkPlan, useWorkPlanSummary } from '../api'
+import { PlanPanel } from '../components/PlanPanel'
 import { StatusActions } from '../components/StatusActions'
 import type { PlanContext } from '../planContext'
 
@@ -30,6 +32,7 @@ const tabs = [
   { to: 'cele', label: 'Cele' },
   { to: 'zastepy', label: 'Zastępy' },
   { to: 'kadra', label: 'Kadra' },
+  { to: 'notatki', label: 'Notatki' },
 ]
 
 export function PlanLayout() {
@@ -41,6 +44,7 @@ export function PlanLayout() {
   const troops = useTroops().data ?? []
   const capabilities = session && planQuery.data ? planCapabilities(session.role, planQuery.data.status) : null
   const coverage = useCoverage(planId, capabilities?.canSubmit === true).data ?? []
+  const panel = usePanelParam('plan')
 
   if (!session) return null
   if (planQuery.isPending) return <p className="text-body-md text-on-surface-muted">Ładowanie planu…</p>
@@ -83,9 +87,9 @@ export function PlanLayout() {
           <h1 className="font-display text-display-lg">{plan.name}</h1>
           <div className="flex flex-wrap items-center gap-2">
             {capabilities.canEdit && (
-              <Link to={`/plany/${plan.id}/edycja`} className={buttonClass('secondary')}>
+              <Button variant="secondary" onClick={() => panel.open('edycja')}>
                 Edytuj plan
-              </Link>
+              </Button>
             )}
             <StatusActions planId={plan.id} capabilities={capabilities} uncoveredGoals={uncovered} />
           </div>
@@ -131,6 +135,10 @@ export function PlanLayout() {
       </nav>
 
       <Outlet context={context} />
+
+      {capabilities.canEdit && panel.value === 'edycja' && (
+        <PlanPanel plan={plan} troopId={plan.troopId} canDelete={capabilities.canDelete} onClose={panel.close} />
+      )}
     </>
   )
 }

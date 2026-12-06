@@ -6,13 +6,14 @@ import type { WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/ap
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
-import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { Chip } from '../../../shared/ui/Chip'
 import { Input } from '../../../shared/ui/Input'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
+import { usePanelParam } from '../../../shared/ui/usePanelParam'
 import { useTroops } from '../../troop/api'
 import { useWorkPlanSummaries, useWorkPlans } from '../api'
+import { PlanPanel } from '../components/PlanPanel'
 
 const statusFilters: { id: WorkPlanStatus | null; label: string }[] = [
   { id: null, label: 'Wszystkie' },
@@ -78,6 +79,9 @@ export function PlansPage() {
   const summaryById = new Map(summaries.flatMap((result) => (result.data ? [[result.data.id, result.data]] : [])))
   const troopById = new Map((troopsQuery.data ?? []).map((troop) => [troop.id, troop]))
   const ownTroop = session?.troopId ? troopById.get(session.troopId) : undefined
+  const panel = usePanelParam('plan')
+  const ownTroopId = session?.troopId ?? null
+  const canCreate = session !== null && canCreatePlan(session.role) && ownTroopId !== null
 
   // each status click is a new history entry
   function selectStatus(status: WorkPlanStatus | null) {
@@ -118,11 +122,11 @@ export function PlansPage() {
           <h1 className="font-display text-display-lg">Moje plany pracy</h1>
           {troopFull !== '' && <p className="mt-1 text-body-md text-on-surface-muted">{troopFull}</p>}
         </div>
-        {session && canCreatePlan(session.role) && (
-          <Link to="/plany/nowy" className={buttonClass('primary')}>
+        {canCreate && (
+          <Button onClick={() => panel.open('nowy')}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Nowy plan pracy
-          </Link>
+          </Button>
         )}
       </div>
 
@@ -212,6 +216,7 @@ export function PlansPage() {
           </tbody>
         </table>
       </Card>
+      {canCreate && ownTroopId !== null && panel.value === 'nowy' && <PlanPanel troopId={ownTroopId} onClose={panel.close} />}
     </>
   )
 }

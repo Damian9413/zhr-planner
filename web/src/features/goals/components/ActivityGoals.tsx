@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { formErrorText } from '../../../shared/api/formErrors'
+import { formErrorText, serverFieldErrors } from '../../../shared/api/formErrors'
+import type { GoalCategory } from '../../../shared/api/types'
+import { goalCategories, goalCategoryLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
 import { cx } from '../../../shared/ui/cx'
-import { Select } from '../../../shared/ui/Input'
-import { useActivityGoals, useGoals, useLinkGoal } from '../api'
+import { Input, Select } from '../../../shared/ui/Input'
+import { useActivityGoals, useGoals, useLinkGoal, useSaveGoal } from '../api'
+import { formToGoalRequest, goalSchema } from '../schema'
+
+const NEW_GOAL = 'nowy'
 
 const weights = [1, 2, 3, 4, 5]
 
@@ -34,14 +38,38 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
   const goals = useGoals(planId).data ?? []
   const link = useLinkGoal(planId, activityId)
   const free = goals.filter((goal) => !linked.some((item) => item.goalId === goal.id))
+  const createGoal = useSaveGoal(planId)
   const [goalId, setGoalId] = useState('')
   const [weight, setWeight] = useState(3)
-  const error = formErrorText(link.add.error) || formErrorText(link.change.error) || formErrorText(link.remove.error)
+  const [newName, setNewName] = useState('')
+  const [newCategory, setNewCategory] = useState<GoalCategory>('Scouting')
+  const [problem, setProblem] = useState<string | null>(null)
+  const creating = goals.length === 0 || goalId === NEW_GOAL
+  const error =
+    problem ??
+    (serverFieldErrors(createGoal.error)[0]?.[1] ||
+      formErrorText(createGoal.error) ||
+      formErrorText(link.add.error) ||
+      formErrorText(link.change.error) ||
+      formErrorText(link.remove.error))
 
-  function add() {
-    const selected = Number(goalId)
-    if (!selected) return
-    link.add.mutate({ goalId: selected, weight }, { onSuccess: () => setGoalId('') })
+  // a new goal is saved first and pinned right after, the panel never closes
+  async function add() {
+    if (!creating) {
+      link.add.mutate({ goalId: Number(goalId), weight }, { onSuccess: () => setGoalId('') })
+      return
+    }
+    const parsed = goalSchema.safeParse({ name: newName, category: newCategory, description: '' })
+    setProblem(parsed.success ? null : parsed.error.issues[0].message)
+    if (!parsed.success) return
+    try {
+      const goal = await createGoal.mutateAsync(formToGoalRequest(parsed.data))
+      await link.add.mutateAsync({ goalId: goal.id, weight })
+      setNewName('')
+      setGoalId('')
+    } catch {
+      // the error shows from the mutation state
+    }
   }
 
   return (
@@ -76,33 +104,37 @@ export function ActivityGoals({ planId, activityId }: { planId: number; activity
         </ul>
       )}
 
-      {goals.length === 0 ? (
-        <p className="text-body-md text-on-surface-muted">
-          Plan nie ma jeszcze celów.{' '}
-          <Link to={`/plany/${planId}/cele/nowy`} className="text-primary underline-offset-4 hover:underline">
-            Dodaj cel
-          </Link>
-        </p>
-      ) : (
-        free.length > 0 && (
-          <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-            <div className="min-w-56 flex-1">
-              <Select id="link-goal" label="Przypnij cel" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
-                <option value="">Wybierz cel</option>
-                {free.map((goal) => (
-                  <option key={goal.id} value={goal.id}>
-                    {goal.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <WeightPicker name="new-weight" label="Waga nowego celu" value={weight} onChange={setWeight} />
-            <Button onClick={add} disabled={goalId === '' || link.add.isPending}>
-              Przypnij
-            </Button>
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
+        {goals.length > 0 && (
+          <Select id="link-goal" label="Przypnij cel" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
+            <option value="">Wybierz cel</option>
+            {free.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.name}
+              </option>
+            ))}
+            <option value={NEW_GOAL}>+ Nowy cel</option>
+          </Select>
+        )}
+        {creating && (
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+            <Input id="new-goal-name" label="Nazwa nowego celu" maxLength={200} value={newName} onChange={(event) => setNewName(event.target.value)} />
+            <Select id="new-goal-category" label="Kategoria" value={newCategory} onChange={(event) => setNewCategory(goalCategories.find((category) => category === event.target.value) ?? 'Scouting')}>
+              {goalCategories.map((category) => (
+                <option key={category} value={category}>
+                  {goalCategoryLabel[category]}
+                </option>
+              ))}
+            </Select>
           </div>
-        )
-      )}
+        )}
+        <div className="flex flex-wrap items-end gap-3">
+          <WeightPicker name="new-weight" label="Waga celu dla tych zajęć" value={weight} onChange={setWeight} />
+          <Button onClick={add} disabled={(!creating && goalId === '') || link.add.isPending || createGoal.isPending}>
+            {creating ? 'Dodaj i przypnij' : 'Przypnij'}
+          </Button>
+        </div>
+      </div>
     </section>
   )
 }

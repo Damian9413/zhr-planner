@@ -4,9 +4,10 @@ import type { ActivityResponse, ReviewNoteResponse, ScheduleBlock } from '../../
 import { formatDay, formatHours, notesCountLabel, scheduleBlockLabel } from '../../../shared/format/labels'
 import { Card } from '../../../shared/ui/Card'
 import { cx } from '../../../shared/ui/cx'
-import { AddressForm } from '../../reviews/components/AddressForm'
+import { NoteAnswer } from '../../reviews/components/NoteAnswer'
 import { cellLabel, noteAnchorLabel, type NoteTarget } from '../../reviews/notes'
-import { responsibleName } from '../../staff/staffNames'
+import { staffCardClass } from '../../staff/staffColors'
+import { responsibleName, responsibleStaff, type StaffById } from '../../staff/staffLookup'
 import { activitiesInCell, cellKey, scheduleBlocks, tripDays } from '../schedule'
 
 type ScheduleGridProps = {
@@ -20,30 +21,31 @@ type ScheduleGridProps = {
   canEdit: boolean
   target: NoteTarget
   focusedCell: string | null
-  staffNames: Map<number, string>
+  staffById: StaffById
   onSelect: (target: NoteTarget) => void
   onOpen: (activityId: number) => void
 }
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-function activityMeta(activity: ActivityResponse, staffNames: Map<number, string>) {
-  return [formatHours(activity.startTime, activity.endTime), responsibleName(activity, staffNames), activity.location].filter(Boolean).join(' · ')
+function activityMeta(activity: ActivityResponse, staffById: StaffById) {
+  return [formatHours(activity.startTime, activity.endTime), responsibleName(activity, staffById), activity.location].filter(Boolean).join(' · ')
 }
 
 type ActivityCardProps = {
   activity: ActivityResponse
   selected: boolean
-  staffNames: Map<number, string>
+  staffById: StaffById
   onOpen: () => void
 }
 
-function ActivityCard({ activity, selected, staffNames, onOpen }: ActivityCardProps) {
+function ActivityCard({ activity, selected, staffById, onOpen }: ActivityCardProps) {
+  const color = responsibleStaff(activity, staffById)?.color
   const longer = activity.startDate !== activity.endDate || activity.startBlock !== activity.endBlock
   const content = (
     <>
       <span className="block text-label-lg text-on-surface">{activity.name}</span>
-      <span className="block text-label-sm text-on-surface-muted">{activityMeta(activity, staffNames)}</span>
+      <span className="block text-label-sm text-on-surface-muted">{activityMeta(activity, staffById)}</span>
       {longer && <span className="mt-0.5 block text-label-sm text-on-surface-muted">do {cellLabel(activity.endDate, activity.endBlock)}</span>}
     </>
   )
@@ -53,8 +55,9 @@ function ActivityCard({ activity, selected, staffNames, onOpen }: ActivityCardPr
       onClick={onOpen}
       aria-haspopup="dialog"
       className={cx(
-        'block w-full rounded-sm border bg-surface px-2.5 py-2 text-left hover:border-on-surface-muted',
-        selected ? 'border-primary' : 'border-line',
+        'block w-full rounded-sm border px-2.5 py-2 text-left',
+        color ? staffCardClass[color] : 'border-line bg-surface hover:border-on-surface-muted',
+        selected && 'outline-2 outline-offset-1 outline-primary',
         focusRing,
       )}
     >
@@ -77,7 +80,7 @@ function CellNotes({ planId, notes, canAddress }: { planId: number; notes: Revie
         <li key={note.id} className="flex flex-col gap-1.5">
           {note.activityName && <span className="text-label-sm text-on-surface-muted">{noteAnchorLabel(note)}</span>}
           <p className="whitespace-pre-line text-body-md text-on-surface">{note.text}</p>
-          {canAddress && <AddressForm planId={planId} noteId={note.id} />}
+          <NoteAnswer planId={planId} note={note} canAnswer={canAddress} />
         </li>
       ))}
     </ul>
@@ -156,17 +159,26 @@ export function ScheduleGrid(props: ScheduleGridProps) {
 
                   {notesOpen && <CellNotes planId={props.planId} notes={cellNotes} canAddress={props.canAddressNote} />}
 
-                  {continuing.map((activity) => (
-                    <p key={activity.id} className="rounded-sm border border-dashed border-line px-2.5 py-1.5 text-label-sm text-on-surface-muted">
-                      {activity.name} · ciąg dalszy
-                    </p>
-                  ))}
+                  {continuing.map((activity) => {
+                    const color = responsibleStaff(activity, props.staffById)?.color
+                    return (
+                      <p
+                        key={activity.id}
+                        className={cx(
+                          'rounded-sm border border-dashed px-2.5 py-1.5 text-label-sm text-on-surface-muted',
+                          color ? staffCardClass[color] : 'border-line',
+                        )}
+                      >
+                        {activity.name} · ciąg dalszy
+                      </p>
+                    )
+                  })}
                   {starting.map((activity) => (
                     <ActivityCard
                       key={activity.id}
                       activity={activity}
                       selected={props.target.kind === 'activity' && props.target.activityId === activity.id}
-                      staffNames={props.staffNames}
+                      staffById={props.staffById}
                       onOpen={() => props.onOpen(activity.id)}
                     />
                   ))}

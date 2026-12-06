@@ -21,6 +21,8 @@ export const workPlanKeys = {
   coverage: (id: number) => ['workplans', id, 'coverage'],
   patrols: (id: number) => ['workplans', id, 'patrols'],
   staff: (id: number) => ['workplans', id, 'staff'],
+  materials: (id: number) => ['workplans', id, 'materials'],
+  tasks: (id: number) => ['workplans', id, 'tasks'],
   activityGoals: (id: number, activityId: number) => ['workplans', id, 'activities', activityId, 'goals'],
   attachments: (id: number, activityId: number) => ['workplans', id, 'activities', activityId, 'attachments'],
 }

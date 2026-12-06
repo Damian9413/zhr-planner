@@ -2,13 +2,23 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { formErrorText } from '../../../shared/api/formErrors'
 import type { StaffMemberResponse } from '../../../shared/api/types'
-import { staffRoleLabel, staffRoles } from '../../../shared/format/labels'
+import { staffColorLabel, staffRoleLabel, staffRoles } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
 import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { cx } from '../../../shared/ui/cx'
+import { panelItem, usePanelParam } from '../../../shared/ui/usePanelParam'
+import { cellLabel } from '../../reviews/notes'
+import { useTasks } from '../../tasks/api'
+import { TaskList } from '../../tasks/TaskList'
+import { TaskPanel } from '../../tasks/TaskPanel'
+import { useActivities } from '../../workplans/api'
 import { usePlanContext } from '../../workplans/planContext'
 import { useDeleteStaff, useStaff } from '../api'
+import { StaffPanel } from '../components/StaffPanel'
+import { staffDotClass } from '../staffColors'
+import { nextFreeColor } from '../staffLookup'
 
 export function StaffTab() {
   const { plan, capabilities } = usePlanContext()
@@ -16,13 +26,20 @@ export function StaffTab() {
   const remove = useDeleteStaff(plan.id)
   const [toDelete, setToDelete] = useState<StaffMemberResponse | null>(null)
   const list = staff.data ?? []
+  const panel = usePanelParam('kadra')
+  const editing = panelItem(panel.value, list)
+  const activities = useActivities(plan.id).data ?? []
+  const activityById = new Map(activities.map((activity) => [activity.id, activity]))
+  const tasks = useTasks(plan.id).data ?? []
+  const taskPanel = usePanelParam('zadanie', ['osoba'])
+  const editingTask = panelItem(taskPanel.value, tasks, 'nowe')
 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-body-md text-on-surface-muted">Kadra to dorośli prowadzący zajęcia. Przypisujesz ich w karcie zajęć.</p>
+        <p className="text-body-md text-on-surface-muted">Kadra to dorośli prowadzący zajęcia. Zadania osoby widać też w karcie zajęć, do których są przypięte.</p>
         {capabilities.canEdit && (
-          <Link to={`/plany/${plan.id}/kadra/nowy`} className={buttonClass('primary')}>
+          <Link to="?kadra=nowy" className={buttonClass('primary')}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Dodaj osobę
           </Link>
@@ -47,17 +64,42 @@ export function StaffTab() {
                 ) : (
                   <ul>
                     {members.map((member) => (
-                      <li key={member.id} className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 first:border-t-0">
-                        <span className="text-body-md text-on-surface">{member.name}</span>
-                        {capabilities.canEdit && (
-                          <span className="flex shrink-0 gap-0.5">
-                            <Link to={`/plany/${plan.id}/kadra/${member.id}`} aria-label={`Edytuj: ${member.name}`} className={buttonClass('ghost')}>
-                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
-                            </Link>
-                            <Button variant="ghost" aria-label={`Usuń: ${member.name}`} onClick={() => setToDelete(member)}>
-                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
-                            </Button>
+                      <li key={member.id} className="flex flex-col gap-1.5 border-t border-line px-4 py-2.5 first:border-t-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2 text-body-md text-on-surface">
+                            <span className={cx('size-3 shrink-0 rounded-full', staffDotClass[member.color])} title={staffColorLabel[member.color]} aria-hidden="true" />
+                            {member.name}
                           </span>
+                          {capabilities.canEdit && (
+                            <span className="flex shrink-0 gap-0.5">
+                              <Link to={`?kadra=${member.id}`} aria-label={`Edytuj: ${member.name}`} className={buttonClass('ghost')}>
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                              </Link>
+                              <Button variant="ghost" aria-label={`Usuń: ${member.name}`} onClick={() => setToDelete(member)}>
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                              </Button>
+                            </span>
+                          )}
+                        </div>
+                        <TaskList
+                          planId={plan.id}
+                          tasks={tasks.filter((task) => task.staffMemberId === member.id)}
+                          capabilities={capabilities}
+                          meta={(task) => {
+                            const activity = task.activityId === null ? undefined : activityById.get(task.activityId)
+                            return (
+                              activity && (
+                                <Link to={`/plany/${plan.id}?zajecia=${activity.id}`} className="underline-offset-4 hover:text-on-surface hover:underline">
+                                  {activity.name} · {cellLabel(activity.startDate, activity.startBlock)}
+                                </Link>
+                              )
+                            )
+                          }}
+                        />
+                        {capabilities.canAddTask && (
+                          <Link to={`?zadanie=nowe&osoba=${member.id}`} className="self-start text-label-sm text-primary underline-offset-4 hover:underline">
+                            + Dodaj zadanie
+                          </Link>
                         )}
                       </li>
                     ))}
@@ -67,6 +109,20 @@ export function StaffTab() {
             )
           })}
         </div>
+      )}
+
+      {capabilities.canEdit && editing.isOpen && <StaffPanel key={panel.value} planId={plan.id} member={editing.item} freeColor={nextFreeColor(list)} onClose={panel.close} />}
+
+      {capabilities.canChangeTask && editingTask.isOpen && (
+        <TaskPanel
+          key={taskPanel.value}
+          planId={plan.id}
+          task={editingTask.item}
+          staff={list}
+          activities={activities}
+          defaultStaffId={taskPanel.params.get('osoba') ?? ''}
+          onClose={taskPanel.close}
+        />
       )}
 
       <ConfirmDialog
@@ -82,7 +138,7 @@ export function StaffTab() {
         onConfirm={() => toDelete && remove.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })}
       >
         <p className="text-body-md text-on-surface-muted">
-          „{toDelete?.name}” zniknie z kadry. Zajęcia i punkty opisu zostaną, tylko bez tej osoby.
+          „{toDelete?.name}” zniknie z kadry razem ze swoimi zadaniami. Zajęcia i punkty opisu zostaną, tylko bez tej osoby.
         </p>
       </ConfirmDialog>
     </>

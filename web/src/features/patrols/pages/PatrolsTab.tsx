@@ -6,8 +6,10 @@ import { Button } from '../../../shared/ui/Button'
 import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { panelItem, usePanelParam } from '../../../shared/ui/usePanelParam'
 import { usePlanContext } from '../../workplans/planContext'
 import { useDeletePatrol, usePatrols } from '../api'
+import { PatrolPanel } from '../components/PatrolPanel'
 
 export function PatrolsTab() {
   const { plan, capabilities } = usePlanContext()
@@ -16,13 +18,15 @@ export function PatrolsTab() {
   const [toDelete, setToDelete] = useState<PatrolResponse | null>(null)
   const list = patrols.data ?? []
   const total = list.reduce((sum, patrol) => sum + patrol.memberCount, 0)
+  const panel = usePanelParam('zastep')
+  const editing = panelItem(panel.value, list)
 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
         <p className="text-body-md text-on-surface-muted">Zastępy mają tylko nazwę i liczbę osób, bez nazwisk.</p>
         {capabilities.canEdit && (
-          <Link to={`/plany/${plan.id}/zastepy/nowy`} className={buttonClass('primary')}>
+          <Link to="?zastep=nowy" className={buttonClass('primary')}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Dodaj zastęp
           </Link>
@@ -45,7 +49,7 @@ export function PatrolsTab() {
                 </div>
                 {capabilities.canEdit && (
                   <div className="flex shrink-0 gap-1">
-                    <Link to={`/plany/${plan.id}/zastepy/${patrol.id}`} className={buttonClass('ghost')}>
+                    <Link to={`?zastep=${patrol.id}`} className={buttonClass('ghost')}>
                       Edytuj
                     </Link>
                     <Button variant="ghost" onClick={() => setToDelete(patrol)}>
@@ -61,6 +65,8 @@ export function PatrolsTab() {
           </p>
         </Card>
       )}
+
+      {capabilities.canEdit && editing.isOpen && <PatrolPanel key={panel.value} planId={plan.id} patrol={editing.item} onClose={panel.close} />}
 
       <ConfirmDialog
         open={toDelete !== null}

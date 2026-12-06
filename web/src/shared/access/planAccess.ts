@@ -8,6 +8,8 @@ export type PlanCapabilities = {
   canAddNote: boolean
   canAddressNote: boolean
   canDelete: boolean
+  canAddTask: boolean
+  canChangeTask: boolean
 }
 
 // mirrors POST /api/workplans and the backend still decides
@@ -29,7 +31,7 @@ export function noteHint(role: UserRole, status: WorkPlanStatus) {
   return null
 }
 
-// mirrors PlanAccessRules, WorkPlanStatusFlow and ReviewNoteRules
+// mirrors PlanAccessRules, WorkPlanStatusFlow, ReviewNoteRules and StaffTaskRules
 // the ui only hides buttons and the backend still decides
 export function planCapabilities(role: UserRole, status: WorkPlanStatus): PlanCapabilities {
   const leader = role === 'Druzynowy'
@@ -44,5 +46,8 @@ export function planCapabilities(role: UserRole, status: WorkPlanStatus): PlanCa
     canAddNote: komenda && (status === 'Submitted' || status === 'ChangesRequest'),
     canAddressNote: leader && status === 'ChangesRequest',
     canDelete: leader && status === 'Draft',
+    canAddTask: leader && editable,
+    // tasks are ticked and changed also after approval
+    canChangeTask: leader,
   }
 }
