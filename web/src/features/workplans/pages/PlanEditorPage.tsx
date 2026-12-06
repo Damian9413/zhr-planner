@@ -5,6 +5,7 @@ import { ApiError } from '../../../shared/api/apiClient'
 import type { ReviewNoteResponse } from '../../../shared/api/types'
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
+import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { useReviews } from '../../reviews/api'
@@ -13,6 +14,7 @@ import { isOpenTask, type NoteTarget } from '../../reviews/notes'
 import { useTroops } from '../../troop/api'
 import { useActivities, useWorkPlan } from '../api'
 import { ScheduleGrid } from '../components/ScheduleGrid'
+import { StatusActions } from '../components/StatusActions'
 import { cellKey } from '../schedule'
 
 function Message({ title, text }: { title: string; text?: string }) {
@@ -81,7 +83,17 @@ export function PlanEditorPage() {
       </nav>
 
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-display-lg">{plan.name}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="font-display text-display-lg">{plan.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {capabilities.canEdit && (
+              <Link to={`/plany/${plan.id}/edycja`} className={buttonClass('secondary')}>
+                Edytuj plan
+              </Link>
+            )}
+            <StatusActions planId={plan.id} capabilities={capabilities} />
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body-md text-on-surface-muted">
           <StatusBadge status={plan.status} />
           <span className="tabular-nums">{formatDateRange(plan.startDate, plan.endDate)}</span>
@@ -112,11 +124,13 @@ export function PlanEditorPage() {
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <ScheduleGrid
+          planId={plan.id}
           startDate={plan.startDate}
           endDate={plan.endDate}
           activities={activitiesQuery.data ?? []}
           openNotesByCell={openNotesByCell}
           canAddNote={capabilities.canAddNote}
+          canEdit={capabilities.canEdit}
           target={target}
           focusedCell={focusedCell}
           onSelect={setTarget}

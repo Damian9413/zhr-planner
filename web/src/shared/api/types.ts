@@ -72,6 +72,34 @@ export type WorkPlanResponse = {
   troopId: number
 }
 
+export type UpdateWorkPlanRequest = {
+  name: string
+  tripType: TripType
+  startDate: string
+  endDate: string
+  location: string | null
+  dailySchedule: string | null
+  characteristics: string | null
+}
+
+export type CreateWorkPlanRequest = UpdateWorkPlanRequest & { troopId: number }
+
+export type ActivityRequest = {
+  name: string
+  description: string | null
+  startDate: string
+  startBlock: ScheduleBlock
+  endDate: string
+  endBlock: ScheduleBlock
+  startTime: string | null
+  endTime: string | null
+  location: string | null
+  neededItems: string | null
+  helperCount: number
+  responsiblePerson: string
+  safetyNotes: string | null
+}
+
 export type PatrolResponse = {
   id: number
   name: string

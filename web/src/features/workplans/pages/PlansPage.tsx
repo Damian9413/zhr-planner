@@ -6,6 +6,7 @@ import type { WorkPlanStatus, WorkPlanSummaryResponse } from '../../../shared/ap
 import { useAuth } from '../../../shared/auth/AuthContext'
 import { formatDateRange, tripTypeLabel } from '../../../shared/format/labels'
 import { Button } from '../../../shared/ui/Button'
+import { buttonClass } from '../../../shared/ui/buttonClass'
 import { Card } from '../../../shared/ui/Card'
 import { Chip } from '../../../shared/ui/Chip'
 import { Input } from '../../../shared/ui/Input'
@@ -118,10 +119,10 @@ export function PlansPage() {
           {troopFull !== '' && <p className="mt-1 text-body-md text-on-surface-muted">{troopFull}</p>}
         </div>
         {session && canCreatePlan(session.role) && (
-          <Button disabled title="Formularz planu jeszcze niepodłączony">
+          <Link to="/plany/nowy" className={buttonClass('primary')}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             Nowy plan pracy
-          </Button>
+          </Link>
         )}
       </div>
 

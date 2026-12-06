@@ -1,20 +1,30 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import type { ActivityResponse, WorkPlanResponse, WorkPlanSummaryResponse } from '../../shared/api/types'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  ActivityResponse,
+  CreateWorkPlanRequest,
+  UpdateWorkPlanRequest,
+  WorkPlanResponse,
+  WorkPlanSummaryResponse,
+} from '../../shared/api/types'
 import { useApi } from '../../shared/auth/useApi'
+
+export type StatusAction = 'submit' | 'request-changes' | 'approve'
 
 export const workPlanKeys = {
   all: () => ['workplans'],
   list: () => ['workplans', 'list'],
+  plan: (id: number) => ['workplans', id],
   detail: (id: number) => ['workplans', id, 'detail'],
   summary: (id: number) => ['workplans', id, 'summary'],
   activities: (id: number) => ['workplans', id, 'activities'],
 }
 
-export function useWorkPlan(id: number) {
+export function useWorkPlan(id: number, enabled = true) {
   const api = useApi()
   return useQuery({
     queryKey: workPlanKeys.detail(id),
     queryFn: () => api<WorkPlanResponse>(`/api/workplans/${id}`),
+    enabled: enabled && Number.isInteger(id),
   })
 }
 
@@ -31,6 +41,52 @@ export function useWorkPlans() {
   return useQuery({
     queryKey: workPlanKeys.list(),
     queryFn: () => api<WorkPlanResponse[]>('/api/workplans'),
+  })
+}
+
+// a plan change can touch the list, the detail, the summary and the reviews
+function useRefreshPlans() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: workPlanKeys.all() })
+}
+
+export function useCreatePlan() {
+  const api = useApi()
+  const refresh = useRefreshPlans()
+  return useMutation({
+    mutationFn: (request: CreateWorkPlanRequest) => api<WorkPlanResponse>('/api/workplans', { method: 'POST', body: request }),
+    onSuccess: refresh,
+  })
+}
+
+export function useUpdatePlan(id: number) {
+  const api = useApi()
+  const refresh = useRefreshPlans()
+  return useMutation({
+    mutationFn: (request: UpdateWorkPlanRequest) => api<WorkPlanResponse>(`/api/workplans/${id}`, { method: 'PUT', body: request }),
+    onSuccess: refresh,
+  })
+}
+
+export function useDeletePlan(id: number) {
+  const api = useApi()
+  const refresh = useRefreshPlans()
+  return useMutation({
+    mutationFn: () => api<void>(`/api/workplans/${id}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+  })
+}
+
+export function useChangeStatus(id: number) {
+  const api = useApi()
+  const refresh = useRefreshPlans()
+  return useMutation({
+    mutationFn: ({ action, reviewComment }: { action: StatusAction; reviewComment?: string }) =>
+      api<WorkPlanResponse>(`/api/workplans/${id}/${action}`, {
+        method: 'POST',
+        body: action === 'request-changes' ? { reviewComment: reviewComment?.trim() || null } : undefined,
+      }),
+    onSuccess: refresh,
   })
 }
 
