@@ -4,6 +4,48 @@ export type WorkPlanStatus = 'Draft' | 'Submitted' | 'ChangesRequest' | 'Approve
 
 export type TripType = 'WinterCamp' | 'ScoutCamp' | 'JuniorScoutCamp' | 'WeekendCamp' | 'Expedition'
 
+export type ScheduleBlock = 'First' | 'Second' | 'Evening'
+
+export type ActivityResponse = {
+  id: number
+  name: string
+  description: string | null
+  startDate: string
+  startBlock: ScheduleBlock
+  endDate: string
+  endBlock: ScheduleBlock
+  order: number
+  startTime: string | null
+  endTime: string | null
+  location: string | null
+  neededItems: string | null
+  helperCount: number
+  responsiblePerson: string
+  safetyNotes: string | null
+  workPlanId: number
+}
+
+export type ReviewNoteResponse = {
+  id: number
+  roundNumber: number | null
+  activityId: number | null
+  activityName: string | null
+  date: string | null
+  block: ScheduleBlock | null
+  isRoundComment: boolean
+  text: string | null
+  createdByUserId: number
+  createdAt: string
+  isAddressed: boolean
+  addressedNote: string | null
+  addressedAt: string | null
+}
+
+export type ReviewRoundResponse = {
+  roundNumber: number | null
+  notes: ReviewNoteResponse[]
+}
+
 export type LoginResponse = {
   token: string
   role: UserRole

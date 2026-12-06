@@ -1,4 +1,33 @@
-import type { TripType, UserRole, WorkPlanStatus } from '../api/types'
+import type { ScheduleBlock, TripType, UserRole, WorkPlanStatus } from '../api/types'
+
+export const scheduleBlockLabel: Record<ScheduleBlock, string> = {
+  First: 'I blok',
+  Second: 'II blok',
+  Evening: 'Wieczór',
+}
+
+const weekdays = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb']
+
+// short weekday and day like pt 15.01
+export function formatDay(date: string) {
+  const [, month, day] = date.split('-')
+  const weekday = weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()]
+  return `${weekday} ${day}.${month}`
+}
+
+// the api can send 10:00:00 so we keep hours and minutes
+export function formatTime(time: string | null) {
+  return time ? time.slice(0, 5) : null
+}
+
+// polish plural: 1 uwaga, 2 uwagi, 5 uwag, 22 uwagi
+export function notesCountLabel(count: number) {
+  const last = count % 10
+  const lastTwo = count % 100
+  if (count === 1) return '1 uwaga'
+  if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return `${count} uwagi`
+  return `${count} uwag`
+}
 
 export const workPlanStatusLabel: Record<WorkPlanStatus, string> = {
   Draft: 'W przygotowaniu',

@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateRange } from './labels'
+import { formatDateRange, formatDay, formatTime, notesCountLabel } from './labels'
+
+describe('formatDay', () => {
+  it('writes the weekday and the day', () => {
+    expect(formatDay('2027-01-15')).toBe('pt 15.01')
+    expect(formatDay('2027-01-17')).toBe('nd 17.01')
+  })
+})
+
+describe('formatTime', () => {
+  it('drops seconds and keeps empty time empty', () => {
+    expect(formatTime('10:00:00')).toBe('10:00')
+    expect(formatTime(null)).toBeNull()
+  })
+})
+
+describe('notesCountLabel', () => {
+  it('uses the polish plural', () => {
+    expect(notesCountLabel(1)).toBe('1 uwaga')
+    expect(notesCountLabel(3)).toBe('3 uwagi')
+    expect(notesCountLabel(5)).toBe('5 uwag')
+    expect(notesCountLabel(12)).toBe('12 uwag')
+    expect(notesCountLabel(22)).toBe('22 uwagi')
+  })
+})
 
 describe('formatDateRange', () => {
   it('writes the month once inside one month', () => {

@@ -1,18 +1,51 @@
 @import "tailwindcss";
 
+/* the same names hold different values in each theme */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #121212;
+  --surface-subtle: #1a1a1a;
+  --surface-card: #1e1e1e;
+  --on-surface: #f4f4f5;
+  --on-surface-muted: #a1a1aa;
+  --line: #2e2e32;
+  --status-draft: #a1a1aa;
+  --status-review: #7dd3fc;
+  --status-changes: #fb923c;
+  --status-approved: #34d399;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f5f5f6;
+  --surface-subtle: #ebebed;
+  --surface-card: #ffffff;
+  --on-surface: #18181b;
+  --on-surface-muted: #52525b;
+  --line: #d6d6db;
+  --status-draft: #71717a;
+  --status-review: #0369a1;
+  --status-changes: #c2410c;
+  --status-approved: #047857;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-card: var(--surface-card);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-muted: var(--on-surface-muted);
+  --color-line: var(--line);
+  --color-status-draft: var(--status-draft);
+  --color-status-review: var(--status-review);
+  --color-status-changes: var(--status-changes);
+  --color-status-approved: var(--status-approved);
+}
+
 @theme {
   --color-primary: #b91c1c;
   --color-on-primary: #ffffff;
-  --color-dark-surface: #121212;
-  --color-dark-surface-subtle: #1a1a1a;
-  --color-dark-surface-card: #1e1e1e;
-  --color-dark-on-surface: #f4f4f5;
-  --color-dark-on-surface-muted: #a1a1aa;
-  --color-dark-border: #2e2e32;
-  --color-status-draft: #a1a1aa;
-  --color-status-review: #7dd3fc;
-  --color-status-changes: #fb923c;
-  --color-status-approved: #34d399;
 
   --font-display: "Space Grotesk", sans-serif;
   --font-body: "Inter", sans-serif;
@@ -48,9 +81,13 @@
 body {
   margin: 0;
   min-height: 100svh;
-  background: var(--color-dark-surface);
-  color: var(--color-dark-on-surface);
+  background: var(--surface);
+  color: var(--on-surface);
   font-family: var(--font-body);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .material-symbols-outlined {
