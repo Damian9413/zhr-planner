@@ -28,6 +28,10 @@ builder.Services.AddScoped<GoalCoverageService>();
 builder.Services.AddScoped<WorkPlanSummaryService>();
 builder.Services.AddScoped<ReviewNoteService>();
 builder.Services.AddScoped<WorkPlanSnapshotService>();
+builder.Services.AddScoped<WorkPlanStatusPublisher>();
+// a new observer is one new class and one line here
+builder.Services.AddScoped<IWorkPlanStatusObserver, SnapshotOnSubmitObserver>();
+builder.Services.AddScoped<IWorkPlanStatusObserver, NotificationObserver>();
 builder.Services.AddScoped<WorkPlanStatusService>();
 builder.Services.AddScoped<PlanAccess>();
 builder.Services.AddScoped<AuthService>();
