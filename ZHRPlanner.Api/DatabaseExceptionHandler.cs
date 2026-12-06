@@ -41,6 +41,8 @@ public class DatabaseExceptionHandler : IExceptionHandler
 
         _logger.LogWarning(exception, "Database error {SqlState}", postgres.SqlState);
 
+        // the exception middleware already set 500
+        httpContext.Response.StatusCode = mapped.Value.Status;
         await _problemDetails.WriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
