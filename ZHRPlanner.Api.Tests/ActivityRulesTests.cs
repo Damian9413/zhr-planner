@@ -14,4 +14,12 @@ public class ActivityRulesTests
     {
         Assert.Equal(expected, ActivityRules.HasResponsible(staffId, person));
     }
+
+    [Fact]
+    public void HasUniqueGoals_StopsTheSameGoalTwice()
+    {
+        Assert.True(ActivityRules.HasUniqueGoals([1, 2, 3]));
+        Assert.True(ActivityRules.HasUniqueGoals([]));
+        Assert.False(ActivityRules.HasUniqueGoals([1, 2, 1]));
+    }
 }

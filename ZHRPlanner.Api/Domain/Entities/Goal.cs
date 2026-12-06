@@ -13,4 +13,5 @@ public class Goal
     public WorkPlan WorkPlan { get; set; } = null!;
     
     public ICollection<ActivityGoal> ActivityGoals { get; set; } = new List<ActivityGoal>();
+    public ICollection<StepGoal> StepGoals { get; set; } = new List<StepGoal>();
 }

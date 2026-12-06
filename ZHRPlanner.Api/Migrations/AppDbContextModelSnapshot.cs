@@ -246,6 +246,10 @@ namespace ZHRPlanner.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("LeaderName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<int>("MemberCount")
                         .HasColumnType("integer");
 
@@ -464,6 +468,27 @@ namespace ZHRPlanner.Api.Migrations
                     b.HasIndex("WorkPlanId");
 
                     b.ToTable("StaffTasks");
+                });
+
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.StepGoal", b =>
+                {
+                    b.Property<int>("ActivityStepId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GoalId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ActivityStepId", "GoalId");
+
+                    b.HasIndex("GoalId");
+
+                    b.ToTable("StepGoals", t =>
+                        {
+                            t.HasCheckConstraint("CK_StepGoals_Weight", "\"Weight\" >= 1 AND \"Weight\" <= 5");
+                        });
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
@@ -744,6 +769,25 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("WorkPlan");
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.StepGoal", b =>
+                {
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.ActivityStep", "ActivityStep")
+                        .WithMany("Goals")
+                        .HasForeignKey("ActivityStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ZHRPlanner.Api.Domain.Entities.Goal", "Goal")
+                        .WithMany("StepGoals")
+                        .HasForeignKey("GoalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActivityStep");
+
+                    b.Navigation("Goal");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Troop", b =>
                 {
                     b.HasOne("ZHRPlanner.Api.Domain.Entities.Hufiec", "Hufiec")
@@ -788,9 +832,16 @@ namespace ZHRPlanner.Api.Migrations
                     b.Navigation("Steps");
                 });
 
+            modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.ActivityStep", b =>
+                {
+                    b.Navigation("Goals");
+                });
+
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Goal", b =>
                 {
                     b.Navigation("ActivityGoals");
+
+                    b.Navigation("StepGoals");
                 });
 
             modelBuilder.Entity("ZHRPlanner.Api.Domain.Entities.Hufiec", b =>

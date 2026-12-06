@@ -10,6 +10,8 @@ public class ActivityStep
     public int? ResponsibleStaffId { get; set; }
     public StaffMember? ResponsibleStaff { get; set; }
 
+    public ICollection<StepGoal> Goals { get; set; } = new List<StepGoal>();
+
     public int ActivityId { get; set; }
     public Activity Activity { get; set; } = null!;
 }

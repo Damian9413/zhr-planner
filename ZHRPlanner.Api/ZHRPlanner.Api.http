@@ -348,13 +348,14 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{host}}/api/workplans/1/summary
 Authorization: Bearer {{login.response.body.$.token}}
 
-### zastęp Wilki → 201
+### zastęp Wilki z zastępowym (imię albo pseudonim) → 201
 POST {{host}}/api/workplans/1/patrols
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
   "name": "Wilki",
+  "leaderName": "Kuba",
   "memberCount": 8,
   "notes": "dużo nowych, ognisko pod opieką kadry"
 }
@@ -477,7 +478,7 @@ Content-Type: application/json
 GET {{host}}/api/workplans/1/staff
 Authorization: Bearer {{loginKomenda.response.body.$.token}}
 
-### zajęcia z osobą z kadry i punktami przebiegu → 201
+### zajęcia z osobą z kadry i punktami przebiegu, punkt z celem 1 → 201
 POST {{host}}/api/workplans/1/activities
 Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
@@ -492,7 +493,7 @@ Content-Type: application/json
   "responsibleStaffId": {{staffAnna.response.body.$.id}},
   "steps": [
     { "text": "Zbiórka i podział na zastępy", "responsibleStaffId": {{staffAnna.response.body.$.id}} },
-    { "text": "Gra na punktach w lesie", "responsibleStaffId": {{staffOla.response.body.$.id}} },
+    { "text": "Gra na punktach w lesie", "responsibleStaffId": {{staffOla.response.body.$.id}}, "goals": [{ "goalId": 1, "weight": 4 }] },
     { "text": "Podsumowanie przy ognisku", "responsibleStaffId": null }
   ]
 }

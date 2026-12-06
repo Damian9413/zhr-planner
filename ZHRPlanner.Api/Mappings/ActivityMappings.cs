@@ -27,7 +27,9 @@ public static class ActivityMappings
             activity.SafetyNotes,
             activity.Steps
                 .OrderBy(s => s.Order)
-                .Select(s => new ActivityStepResponse(s.Id, s.Order, s.Text, s.ResponsibleStaffId))
+                .Select(s => new ActivityStepResponse(
+                    s.Id, s.Order, s.Text, s.ResponsibleStaffId,
+                    s.Goals.Select(g => new StepGoalResponse(g.GoalId, g.Weight)).ToList()))
                 .ToList(),
             activity.WorkPlanId
         );

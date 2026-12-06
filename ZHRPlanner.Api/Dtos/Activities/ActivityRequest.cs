@@ -33,6 +33,11 @@ public record ActivityRequest(
             );
         }
 
+        if ((Steps ?? []).Any(step => !ActivityRules.HasUniqueGoals((step.Goals ?? []).Select(goal => goal.GoalId ?? 0))))
+        {
+            yield return new ValidationResult("A point can have the same goal only once.", new[] { nameof(Steps) });
+        }
+
         if (StartDate is null || StartBlock is null || EndDate is null || EndBlock is null)
             yield break;
 

@@ -24,6 +24,7 @@ public class AppDbContext : DbContext
     public DbSet<ActivityAttachment> ActivityAttachments { get; set; } = null!;
     public DbSet<PlanMaterial> PlanMaterials { get; set; } = null!;
     public DbSet<StaffTask> StaffTasks { get; set; } = null!;
+    public DbSet<StepGoal> StepGoals { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -202,6 +203,14 @@ public class AppDbContext : DbContext
             .HasForeignKey(a => a.ActivityId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<StepGoal>()
+            .HasKey(sg => new { sg.ActivityStepId, sg.GoalId });
+
+        modelBuilder.Entity<StepGoal>()
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_StepGoals_Weight",
+                "\"Weight\" >= 1 AND \"Weight\" <= 5"));
+
         modelBuilder.Entity<StaffTask>()
             .Property(t => t.Text)
             .HasMaxLength(300);
@@ -269,6 +278,10 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Patrol>()
             .Property(p => p.Notes)
             .HasMaxLength(1000);
+
+        modelBuilder.Entity<Patrol>()
+            .Property(p => p.LeaderName)
+            .HasMaxLength(50);
 
         // member count stays between 1 and 100
         modelBuilder.Entity<Patrol>()

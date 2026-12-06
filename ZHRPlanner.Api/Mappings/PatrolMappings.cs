@@ -12,6 +12,7 @@ public static class PatrolMappings
             patrol.Id,
             patrol.Name,
             patrol.MemberCount,
+            patrol.LeaderName,
             patrol.Notes,
             patrol.WorkPlanId
         );

@@ -7,4 +7,11 @@ public static class ActivityRules
     {
         return responsibleStaffId is not null || !string.IsNullOrWhiteSpace(responsiblePerson);
     }
+
+    // one point can have a goal only once, the weight says how much
+    public static bool HasUniqueGoals(IEnumerable<int> goalIds)
+    {
+        var list = goalIds.ToList();
+        return list.Count == list.Distinct().Count();
+    }
 }

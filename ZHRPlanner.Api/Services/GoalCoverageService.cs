@@ -19,7 +19,7 @@ public class GoalCoverageService
         if (!planExists)
             return null;
 
-        // coverage is calculated on read
+        // coverage is calculated on read, goals of whole activities and of single points both count
         var rows = await _context.Goals
             .Where(g => g.WorkPlanId == workPlanId)
             .Select(g => new
@@ -27,7 +27,7 @@ public class GoalCoverageService
                 g.Id,
                 g.Name,
                 g.Category,
-                WeightSum = g.ActivityGoals.Sum(link => (int?)link.Weight) ?? 0
+                WeightSum = (g.ActivityGoals.Sum(link => (int?)link.Weight) ?? 0) + (g.StepGoals.Sum(link => (int?)link.Weight) ?? 0)
             })
             .ToListAsync();
 
