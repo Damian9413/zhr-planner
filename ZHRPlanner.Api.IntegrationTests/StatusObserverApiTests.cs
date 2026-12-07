@@ -94,8 +94,11 @@ public class StatusObserverApiTests(ApiFactory factory)
         var foreign = await leader.PatchAsync($"/api/notifications/{notificationId}/read", null);
 
         var firstRead = (await first.Content.ReadFromJsonAsync<NotificationBody>(TestApi.Json))!.ReadAt;
+        var secondRead = (await second.Content.ReadFromJsonAsync<NotificationBody>(TestApi.Json))!.ReadAt;
         Assert.NotNull(firstRead);
-        Assert.Equal(firstRead, (await second.Content.ReadFromJsonAsync<NotificationBody>(TestApi.Json))!.ReadAt);
+        Assert.NotNull(secondRead);
+        // postgres keeps microseconds and .NET keeps 100 ns, so the first answer can differ in the last digit
+        Assert.Equal(firstRead.Value, secondRead.Value, TimeSpan.FromMilliseconds(1));
         Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
     }
 

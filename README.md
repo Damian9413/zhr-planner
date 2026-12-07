@@ -165,3 +165,4 @@ The API does not start when the key is shorter than that. `dev-*` accounts are c
 - a limit of login and register tries (rate limiting)
 - a blocked account loses access at once, today its token still works until it expires
 - password reset by email
+- a notification bell in the web app, the API for notifications is ready (`/api/notifications`)
