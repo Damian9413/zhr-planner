@@ -11,6 +11,7 @@ public static class ReviewNoteMappings
         return new ReviewNoteResponse(
             note.Id,
             note.RoundNumber,
+            note.WorkPlanSnapshot?.Version,
             note.ActivityId,
             note.ActivityName,
             note.Date,

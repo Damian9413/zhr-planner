@@ -5,6 +5,7 @@ namespace ZHRPlanner.Api.Dtos.ReviewNotes;
 public record ReviewNoteResponse(
     int Id,
     int? RoundNumber,
+    int? SnapshotVersion,
     int? ActivityId,
     string? ActivityName,
     DateOnly? Date,
