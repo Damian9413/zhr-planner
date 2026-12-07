@@ -36,6 +36,7 @@ const tabs = [
   { to: 'zastepy', label: 'Zastępy' },
   { to: 'kadra', label: 'Kadra' },
   { to: 'notatki', label: 'Notatki' },
+  { to: 'wersje', label: 'Wersje' },
 ]
 
 export function PlanLayout() {
@@ -125,7 +126,7 @@ export function PlanLayout() {
           <NavLink
             key={tab.label}
             to={tab.to === '' ? `/plany/${plan.id}` : `/plany/${plan.id}/${tab.to}`}
-            end
+            end={tab.to === ''}
             className={({ isActive }) =>
               cx(
                 'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-label-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
