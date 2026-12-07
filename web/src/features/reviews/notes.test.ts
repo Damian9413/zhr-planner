@@ -6,6 +6,7 @@ function note(fields: Partial<ReviewNoteResponse>): ReviewNoteResponse {
   return {
     id: 1,
     roundNumber: null,
+    snapshotVersion: null,
     activityId: null,
     activityName: null,
     date: null,

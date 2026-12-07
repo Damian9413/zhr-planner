@@ -135,6 +135,7 @@ export type ActivityResponse = {
 export type ReviewNoteResponse = {
   id: number
   roundNumber: number | null
+  snapshotVersion: number | null
   activityId: number | null
   activityName: string | null
   date: string | null
@@ -279,4 +280,89 @@ export type WorkPlanSummaryResponse = {
   activityCount: number
   coveredGoalCount: number
   coveredGoalPercent: number
+}
+
+export type GoalWeightSnapshot = {
+  goalId: number
+  weight: number
+}
+
+export type StepSnapshot = {
+  order: number
+  text: string
+  responsibleStaffName: string | null
+  goals: GoalWeightSnapshot[]
+}
+
+export type ActivitySnapshot = {
+  id: number
+  name: string
+  description: string | null
+  startDate: string
+  startBlock: ScheduleBlock
+  endDate: string
+  endBlock: ScheduleBlock
+  order: number
+  startTime: string | null
+  endTime: string | null
+  location: string | null
+  neededItems: string | null
+  helperCount: number
+  responsiblePerson: string | null
+  responsibleStaffName: string | null
+  safetyNotes: string | null
+  goals: GoalWeightSnapshot[]
+  steps: StepSnapshot[]
+}
+
+export type GoalSnapshot = {
+  id: number
+  category: GoalCategory
+  name: string
+  description: string | null
+}
+
+export type PatrolSnapshot = {
+  name: string
+  memberCount: number
+  notes: string | null
+}
+
+export type StaffSnapshot = {
+  name: string
+  role: StaffRole
+}
+
+export type LinkSnapshot = {
+  title: string
+  url: string
+}
+
+export type WorkPlanSnapshotContent = {
+  schemaVersion: number
+  name: string
+  tripType: TripType
+  startDate: string
+  endDate: string
+  location: string | null
+  dailySchedule: string | null
+  characteristics: string | null
+  goals: GoalSnapshot[]
+  activities: ActivitySnapshot[]
+  patrols: PatrolSnapshot[]
+  staff: StaffSnapshot[]
+  links: LinkSnapshot[]
+}
+
+export type WorkPlanVersionResponse = {
+  version: number
+  createdAt: string
+  createdByUserId: number
+  createdByName: string
+}
+
+export type WorkPlanVersionContentResponse = {
+  version: number | null
+  createdAt: string | null
+  content: WorkPlanSnapshotContent
 }

@@ -52,7 +52,7 @@ export function UsersPage() {
   // an account that wrote review notes cannot be deleted, the api says 409
   const deleteError =
     remove.error instanceof ApiError && remove.error.status === 409
-      ? 'To konto dodawało uwagi do planów, więc możesz je tylko zablokować.'
+      ? 'To konto ma historię planów (uwagi albo wysłane wersje), więc możesz je tylko zablokować.'
       : formErrorText(remove.error)
 
   return (
@@ -181,7 +181,7 @@ export function UsersPage() {
         onConfirm={() => toDelete && remove.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })}
       >
         <p className="text-body-md text-on-surface-muted">
-          Konto {toDelete?.displayName} ({toDelete?.email}) zniknie na zawsze. Konto, które dodawało uwagi, można tylko zablokować.
+          Konto {toDelete?.displayName} ({toDelete?.email}) zniknie na zawsze. Konto z historią planów (uwagi albo wysłane wersje) można tylko zablokować.
         </p>
       </ConfirmDialog>
     </>

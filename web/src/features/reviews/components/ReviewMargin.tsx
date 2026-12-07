@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import type { PlanCapabilities } from '../../../shared/access/planAccess'
 import { ApiError } from '../../../shared/api/apiClient'
 import { formErrorText } from '../../../shared/api/formErrors'
@@ -93,12 +94,29 @@ function Anchor({ note, onFocus }: { note: ReviewNoteResponse; onFocus: () => vo
   )
 }
 
+// the version komenda was reading, older notes have none
+function VersionChip({ planId, version }: { planId: number; version: number | null }) {
+  if (version === null) return null
+  return (
+    <Link
+      to={`/plany/${planId}/wersje/${version}`}
+      title="Pokaż wersję planu, do której jest ta uwaga"
+      className="shrink-0 rounded-sm border border-line px-1.5 py-0.5 text-label-sm text-on-surface-muted tabular-nums hover:border-on-surface-muted hover:text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      wersja {version}
+    </Link>
+  )
+}
+
 function OpenNote({ note, planId, canAddress, onFocus }: { note: ReviewNoteResponse; planId: number; canAddress: boolean; onFocus: () => void }) {
   return (
     <li className="flex flex-col gap-2 border-t border-line px-4 py-3 first:border-t-0">
       <div className="flex items-center justify-between gap-2">
         <Anchor note={note} onFocus={onFocus} />
-        <span className="shrink-0 text-label-sm text-on-surface-muted">{roundLabel(note.roundNumber)}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <VersionChip planId={planId} version={note.snapshotVersion} />
+          <span className="text-label-sm text-on-surface-muted">{roundLabel(note.roundNumber)}</span>
+        </span>
       </div>
       <p className="whitespace-pre-line text-body-md text-on-surface">{note.text}</p>
       <p className="text-label-sm text-status-changes">Do poprawy · {formatDate(note.createdAt)}</p>
@@ -107,14 +125,17 @@ function OpenNote({ note, planId, canAddress, onFocus }: { note: ReviewNoteRespo
   )
 }
 
-function HistoryNote({ note, onFocus }: { note: ReviewNoteResponse; onFocus: () => void }) {
+function HistoryNote({ note, planId, onFocus }: { note: ReviewNoteResponse; planId: number; onFocus: () => void }) {
   return (
     <li className="flex flex-col gap-1.5 border-t border-line px-4 py-3 first:border-t-0">
       <div className="flex items-center justify-between gap-2">
         <Anchor note={note} onFocus={onFocus} />
-        <time dateTime={note.createdAt} className="shrink-0 text-label-sm text-on-surface-muted tabular-nums">
-          {formatDate(note.createdAt)}
-        </time>
+        <span className="flex shrink-0 items-center gap-2">
+          <VersionChip planId={planId} version={note.snapshotVersion} />
+          <time dateTime={note.createdAt} className="text-label-sm text-on-surface-muted tabular-nums">
+            {formatDate(note.createdAt)}
+          </time>
+        </span>
       </div>
       <p className="whitespace-pre-line text-body-md text-on-surface-muted">{note.text ?? 'Bez komentarza'}</p>
       {note.isAddressed && (
@@ -173,7 +194,7 @@ export function ReviewMargin({ planId, rounds, capabilities, hint, target, onRes
               <h4 className="border-t border-line px-4 pt-3 text-label-sm text-on-surface-muted">{roundLabel(round.roundNumber)}</h4>
               <ul>
                 {round.notes.map((note) => (
-                  <HistoryNote key={note.id} note={note} onFocus={() => onFocusNote(note)} />
+                  <HistoryNote key={note.id} note={note} planId={planId} onFocus={() => onFocusNote(note)} />
                 ))}
               </ul>
             </section>

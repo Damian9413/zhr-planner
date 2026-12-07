@@ -8,6 +8,8 @@ import { PatrolsTab } from '../features/patrols/pages/PatrolsTab'
 import { StaffTab } from '../features/staff/pages/StaffTab'
 import { TroopsPage } from '../features/troop/pages/TroopsPage'
 import { UsersPage } from '../features/users/pages/UsersPage'
+import { VersionPage } from '../features/versions/pages/VersionPage'
+import { VersionsTab } from '../features/versions/pages/VersionsTab'
 import { PlanLayout } from '../features/workplans/pages/PlanLayout'
 import { PlansPage } from '../features/workplans/pages/PlansPage'
 import { ScheduleTab } from '../features/workplans/pages/ScheduleTab'
@@ -46,6 +48,8 @@ export const router = createBrowserRouter([
               { path: 'zastepy', element: <PatrolsTab /> },
               { path: 'kadra', element: <StaffTab /> },
               { path: 'notatki', element: <MaterialsTab /> },
+              { path: 'wersje', element: <VersionsTab /> },
+              { path: 'wersje/:version', element: <VersionPage /> },
             ],
           },
         ],
