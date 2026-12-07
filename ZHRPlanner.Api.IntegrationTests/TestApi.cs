@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ZHRPlanner.Api.IntegrationTests;
 
@@ -29,7 +30,7 @@ public static class TestApi
     public static string UniqueEmail() => $"user-{Guid.NewGuid():N}@example.com";
 
     // log in like the browser and keep the token on the client
-    public static async Task<HttpClient> LoginAsync(ApiFactory factory, string email, string password)
+    public static async Task<HttpClient> LoginAsync(WebApplicationFactory<Program> factory, string email, string password)
     {
         var client = factory.CreateClient();
         var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
