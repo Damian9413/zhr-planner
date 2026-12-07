@@ -18,6 +18,11 @@ Simple create and read stay in the controller. Rules that need a decision live i
 
 Goal coverage is calculated on every read and is not stored. A goal is covered when the sum of activity weights is at least 10. The percent is that sum times 100, divided by 10, and it never goes above 100.
 
+Two design patterns:
+
+- **Memento** for plan versions. `WorkPlan.CreateSnapshot()` makes an immutable `WorkPlanSnapshotContent`, `WorkPlanSnapshotService` keeps it as `jsonb` and never changes it. A review note points to the version komenda was reading.
+- **Observer** for status changes. `WorkPlanStatusService` publishes `WorkPlanStatusChanged` through `WorkPlanStatusPublisher`. `SnapshotOnSubmitObserver` keeps a version on every send, `NotificationObserver` tells the person with the next move. Observers only add rows, the service saves everything in one `SaveChangesAsync`. A new reaction is one new class and one line in `Program.cs`.
+
 ## Schedule
 
 The schedule is a grid. Rows are the days of the trip. Columns are three fixed blocks: `First`, `Second` and `Evening`. Blocks have no fixed hours, the daily schedule stays one text field.
@@ -108,13 +113,19 @@ Resources are plural. A child sits under the plan: `/api/workplans/{id}/goals`.
 | GET, PUT, DELETE | `/api/workplans/{id}/activities/{activityId}/goals/{goalId}` | one link and its weight |
 | GET | `/api/workplans/{id}/goal-coverage` | coverage percent |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/patrols` | patrols: name, headcount, notes and `leaderName` (first name or nickname of the patrol leader, never a full name) |
-| GET, POST, PUT, DELETE | `/api/workplans/{id}/tasks` | staff to do items, each for one staff member and maybe one activity. Add and delete only while the plan can be edited |
-| PATCH | `/api/workplans/{id}/tasks/{taskId}/done` | tick a task, works in every status |
+| GET, POST, PUT, DELETE | `/api/workplans/{id}/tasks` | staff to do items, each for one staff member and maybe one activity, the leader changes them in every status |
+| PATCH | `/api/workplans/{id}/tasks/{taskId}/done` | tick a task |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/materials` | plan notes and links (`kind`: `Note` or `Link`, links only `http`/`https`) |
 | POST | `/api/workplans/{id}/materials/files` | send a plan file as `multipart/form-data` field `file` (PDF, JPG or PNG, up to 5 MB, 20 per plan) |
 | GET | `/api/workplans/{id}/materials/{materialId}/file` | download a plan file |
 | GET, POST, PUT, DELETE | `/api/workplans/{id}/staff` | adult staff of the trip: `Komendant`, `Obozny`, `Metodyczny`, each with a `color` from a fixed palette of 8 |
 | GET | `/api/workplans/{id}/summary` | plan summary |
+| GET | `/api/workplans/{id}/versions` | plan versions, newest first. Every send to komenda keeps one, they are never changed or deleted |
+| GET | `/api/workplans/{id}/versions/{version}` | one version as it was sent |
+| GET | `/api/workplans/{id}/versions/current` | the plan now in the same shape as a version, not saved, for a compare |
+| GET | `/api/notifications` | my 50 newest notifications about status changes |
+| PATCH | `/api/notifications/{id}/read` | mark one as read, a second call changes nothing |
+| POST | `/api/notifications/read-all` | mark all as read |
 
 Request examples are in `ZHRPlanner.Api/ZHRPlanner.Api.http`.
 

@@ -1017,3 +1017,32 @@ Authorization: Bearer {{loginKomenda.response.body.$.token}}
 ### status nieistniejącego planu → 404
 POST {{host}}/api/workplans/999/submit
 Authorization: Bearer {{login.response.body.$.token}}
+
+### wersje planu 1, najnowsza pierwsza (każde wysłanie dodaje jedną) → 200
+GET {{host}}/api/workplans/1/versions
+Authorization: Bearer {{login.response.body.$.token}}
+
+### treść wersji 1, taka jak przy wysłaniu → 200 (brak wersji → 404)
+GET {{host}}/api/workplans/1/versions/1
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### plan teraz, w tym samym kształcie co wersja, bez zapisu → 200 version null
+GET {{host}}/api/workplans/1/versions/current
+Authorization: Bearer {{login.response.body.$.token}}
+
+### wersji nie da się usunąć → 405
+DELETE {{host}}/api/workplans/1/versions/1
+Authorization: Bearer {{login.response.body.$.token}}
+
+### moje powiadomienia, 50 najnowszych → 200
+# @name notifications
+GET {{host}}/api/notifications
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### przeczytane, drugi raz zostawia pierwszy czas → 200 (cudze → 404)
+PATCH {{host}}/api/notifications/{{notifications.response.body.$[0].id}}/read
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
+
+### wszystkie przeczytane → 204
+POST {{host}}/api/notifications/read-all
+Authorization: Bearer {{loginKomenda.response.body.$.token}}
