@@ -144,7 +144,7 @@ docker compose up -d db
 dotnet test
 ```
 
-The tests drop and create their own database `zhrplanner_integration`, so your development data stays untouched. They log in with the development accounts. To use another server, set `ZHRPLANNER_TEST_DB` to a connection string. CI runs PostgreSQL 17 as a service and runs both test projects.
+The tests drop and create their own database `zhrplanner_integration`, so your development data stays untouched. They log in with the development accounts. To use another server, set `ZHRPLANNER_TEST_DB` to a connection string. CI runs PostgreSQL 17 as a service and runs both test projects. A second CI job checks the web app in `web/`: `npm ci`, lint, typecheck, Vitest and the production build.
 
 ## Production
 
@@ -166,3 +166,4 @@ The API does not start when the key is shorter than that. `dev-*` accounts are c
 - a blocked account loses access at once, today its token still works until it expires
 - password reset by email
 - a notification bell in the web app, the API for notifications is ready (`/api/notifications`)
+- a print view of the schedule for the trip (one page per day)
